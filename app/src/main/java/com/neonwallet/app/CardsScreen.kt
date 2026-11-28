@@ -33,11 +33,11 @@ internal fun Cards(
     var showLimitEditor by remember { mutableStateOf(false) }
     var showCardInfo by remember { mutableStateOf(false) }
     val getCardInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val getCardPressEvent by getCardInteraction.interactions.collectAsState(initial = null)
+    val getCardPressEvent by getCardInteraction.interactions.collectAsState(initial = PressInteraction.Release(PressInteraction.Press(androidx.compose.ui.geometry.Offset.Zero)))
     val getCardPressed = getCardPressEvent is PressInteraction.Press
     val getCardScale by androidx.compose.animation.core.animateFloatAsState(if (getCardPressed) .97f else 1f, androidx.compose.animation.core.tween(110), label = "get_card_press")
     val payInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val payPressEvent by payInteraction.interactions.collectAsState(initial = null)
+    val payPressEvent by payInteraction.interactions.collectAsState(initial = PressInteraction.Release(PressInteraction.Press(androidx.compose.ui.geometry.Offset.Zero)))
     val payPressed = payPressEvent is PressInteraction.Press
     val payScale by androidx.compose.animation.core.animateFloatAsState(if (payPressed) .97f else 1f, androidx.compose.animation.core.tween(110), label = "pay_card_press")
     var limitInput by remember(cardLimit) { mutableStateOf(cardLimit.toString()) }
