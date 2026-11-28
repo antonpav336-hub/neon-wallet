@@ -582,7 +582,7 @@ private fun TransferRecipientSummary(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(if (compact) 42.dp else 48.dp).clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFFA596FF), Color(0xFF5B3FD9)))),
+                    .background(Brush.linearGradient(listOf(Purple, Purple.copy(alpha = .68f)))),
                 contentAlignment = Alignment.Center
             ) {
                 Text(name.firstOrNull()?.uppercase() ?: "?", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
