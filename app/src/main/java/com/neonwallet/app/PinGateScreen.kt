@@ -2,6 +2,10 @@ package com.neonwallet.app
 
 import android.content.SharedPreferences
 import android.util.Base64
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +17,7 @@ import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +64,43 @@ internal fun PinGateScreen(prefs: SharedPreferences, setup: Boolean, onUnlocked:
     var pin by remember { mutableStateOf("") }
     var firstPin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
+
+    // If biometric login was enabled in Profile, offer it immediately whenever the PIN gate opens.
+    LaunchedEffect(prefs, setup, activity) {
+        if (!setup && prefs.getBoolean("biometric_enabled", false) && activity != null) {
+            val manager = BiometricManager.from(context)
+            val availability = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+            if (availability == BiometricManager.BIOMETRIC_SUCCESS) {
+                val prompt = BiometricPrompt(
+                    activity,
+                    ContextCompat.getMainExecutor(context),
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            onUnlocked()
+                        }
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            // Cancellation or lockout leaves the regular PIN screen available.
+                            if (errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                                errorCode != BiometricPrompt.ERROR_USER_CANCELED) {
+                                error = errString.toString()
+                            }
+                        }
+                    }
+                )
+                val info = BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Вход в NEON WALLET")
+                    .setSubtitle("Подтверди вход отпечатком пальца")
+                    .setNegativeButtonText("Использовать PIN")
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    .build()
+                prompt.authenticate(info)
+            } else {
+                error = "Биометрия недоступна. Войди по PIN-коду."
+            }
+        }
+    }
     val title = if (setup) "Создай PIN-код" else "С возвращением"
     val subtitle = if (setup && firstPin.isNotEmpty()) "Повтори PIN-код" else if (setup) "Придумай код из 4–6 цифр" else "Введи PIN-код для входа"
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF211C2A), Bg, Color(0xFF0B0A10))))) {
