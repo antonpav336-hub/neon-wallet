@@ -39,7 +39,10 @@ import java.util.Locale
 
 internal val Bg = Color(0xFF0B0B0E)
 internal val Panel = Color(0xFF1B1B21)
-internal val Purple = Color(0xFFA596FF)
+internal val AccentPalettes = listOf(Color(0xFFA596FF), Color(0xFF42BFD1), Color(0xFF8C909B), Color(0xFFEF9252))
+internal var Purple by mutableStateOf(AccentPalettes[0])
+    private set
+internal fun setWalletAccent(index: Int) { Purple = AccentPalettes[index.coerceIn(0, AccentPalettes.lastIndex)] }
 internal val Muted = Color(0xFF9998A3)
 internal val White = Color(0xFFF7F5FA)
 internal val Green = Color(0xFF55C997)
