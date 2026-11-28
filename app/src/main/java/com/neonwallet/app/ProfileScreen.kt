@@ -282,3 +282,32 @@ private fun ProfileSwitch(title: String, subtitle: String, checked: Boolean, onC
 }
 
 private fun formatProfileTime(time: Long): String = SimpleDateFormat("dd MMM yyyy · HH:mm", Locale("ru")).format(Date(time))
+
+
+@Composable
+internal fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    val items = listOf(
+        Triple(Tab.HOME, "Главная", Icons.Default.Home),
+        Triple(Tab.PAYMENTS, "Платежи", Icons.Default.SwapHoriz),
+        Triple(Tab.CARDS, "Карты", Icons.Default.CreditCard),
+        Triple(Tab.HISTORY, "История", Icons.Default.ReceiptLong),
+        Triple(Tab.PROFILE, "Профиль", Icons.Default.Person)
+    )
+    NavigationBar(containerColor = Panel, contentColor = White) {
+        items.forEach { (tab, label, icon) ->
+            NavigationBarItem(
+                selected = selected == tab,
+                onClick = { onSelect(tab) },
+                icon = { Icon(icon, contentDescription = label) },
+                label = { Text(label, fontSize = 9.sp, maxLines = 1) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Purple,
+                    selectedTextColor = Purple,
+                    indicatorColor = Purple.copy(alpha = .14f),
+                    unselectedIconColor = Muted,
+                    unselectedTextColor = Muted
+                )
+            )
+        }
+    }
+}
