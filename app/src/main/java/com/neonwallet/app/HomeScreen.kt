@@ -1,153 +1,238 @@
 package com.neonwallet.app
 
-import android.os.Bundle
 import android.content.Intent
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.animateColorAsState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalContext
-import org.json.JSONArray
-import org.json.JSONObject
 import androidx.compose.ui.*
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
-import java.text.NumberFormat
-import java.util.Locale
-
 
 @Composable
 internal fun Header() {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Purple, Color(0xFF5426A6))), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.Bolt, null, tint = White, modifier = Modifier.size(25.dp))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Purple, Color(0xFF5B3FD9)))), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.Bolt, null, tint = White, modifier = Modifier.size(23.dp))
         }
         Spacer(Modifier.width(11.dp))
         Column {
-            Text("NEON", color = White, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 18.sp)
-            Text("WALLET", color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, fontSize = 10.sp)
+            Text("NEON", color = White, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 17.sp)
+            Text("WALLET", color = Purple, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, fontSize = 9.sp)
         }
         Spacer(Modifier.weight(1f))
-        Icon(Icons.Default.NotificationsNone, null, tint = White, modifier = Modifier.size(24.dp))
+        Box(Modifier.size(42.dp).clip(CircleShape).background(Panel), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.NotificationsNone, null, tint = White, modifier = Modifier.size(21.dp))
+        }
     }
 }
 
 @Composable
-internal fun Home(balance: Long, visible: Boolean, toggle: () -> Unit, topup: () -> Unit, transfer: () -> Unit, withdraw: () -> Unit, txs: List<Tx>, openCards: () -> Unit, openHistory: () -> Unit, onTransactionClick: (Tx) -> Unit = {}) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 18.dp)) {
-        item { Header() }
+internal fun Home(
+    balance: Long, visible: Boolean, toggle: () -> Unit, topup: () -> Unit,
+    transfer: () -> Unit, withdraw: () -> Unit, txs: List<Tx>,
+    openCards: () -> Unit, openHistory: () -> Unit,
+    openPayments: () -> Unit = openCards, onTransactionClick: (Tx) -> Unit = {}
+) {
+    val context = LocalContext.current
+    val authPrefs = remember(context) { context.getSharedPreferences("neon_auth_demo", android.content.Context.MODE_PRIVATE) }
+    val email = authPrefs.getString("current_email", "").orEmpty()
+    val fullName = authPrefs.getString("name_$email", email.substringBefore("@")).orEmpty()
+    var showRequestInfo by remember { mutableStateOf(false) }
+
+    LazyColumn(Modifier.fillMaxSize().background(Bg), contentPadding = PaddingValues(bottom = 26.dp)) {
         item {
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Text("ТВОИ ФИНАНСЫ", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.fillMaxWidth().heightIn(min = 205.dp).clip(RoundedCornerShape(25.dp)).background(Brush.linearGradient(listOf(Color(0xFF40384D), Color(0xFF28232F), Color(0xFF19171F)))).border(1.dp, Color(0xFF9B86C5).copy(alpha = .42f), RoundedCornerShape(25.dp))) {
-                    Image(painterResource(R.drawable.bg_neon_surface), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().alpha(0.22f))
-                    Box(Modifier.align(Alignment.TopEnd).offset(x = 75.dp, y = (-95).dp).size(210.dp).background(Purple.copy(alpha = .12f), CircleShape).blur(42.dp))
-                    Column(Modifier.padding(21.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Основной счёт", color = Color(0xFFC9C0D4), fontSize = 12.sp)
-                            Spacer(Modifier.weight(1f))
-                            IconButton(onClick = toggle, modifier = Modifier.size(28.dp)) { Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null, tint = White, modifier = Modifier.size(17.dp)) }
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp))
+                    .background(Brush.linearGradient(
+                        colors = listOf(Color(0xFFA596FF), Color(0xFF7960E8), Color(0xFF5B3FD9)),
+                        start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                        end = androidx.compose.ui.geometry.Offset(900f, 900f)
+                    ))
+            ) {
+                Box(Modifier.align(Alignment.TopEnd).offset(x = 75.dp, y = (-85).dp).size(220.dp).background(Color.White.copy(alpha = .09f), CircleShape))
+                Box(Modifier.align(Alignment.BottomStart).offset(x = 155.dp, y = 55.dp).size(160.dp).background(Color(0xFF302078).copy(alpha = .16f), CircleShape))
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(43.dp).clip(CircleShape).background(Color.White.copy(alpha = .2f)), contentAlignment = Alignment.Center) {
+                            Text(displayInitials(fullName), color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
-                        AnimatedContent(targetState = if (visible) money(balance) else "•••••• ₽", transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "balance_visibility") { value ->
-                            Text(value, color = White, fontSize = 32.sp, fontWeight = FontWeight.Bold, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                        Spacer(Modifier.width(11.dp))
+                        Column {
+                            Text("Good morning", color = White.copy(alpha = .78f), fontSize = 11.sp)
+                            Text("${shortDisplayName(fullName)} 👋", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text("Российский рубль · DEMO", color = Color(0xFFC7B9DB), fontSize = 11.sp)
-                        Spacer(Modifier.height(18.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ActionButton("Пополнить", Icons.Default.Add, topup, true, Modifier.weight(1f))
-                            ActionButton("Перевести", Icons.Default.Send, transfer, false, Modifier.weight(1f))
+                        Spacer(Modifier.weight(1f))
+                        GlassIconButton(Icons.Default.AccountBalanceWallet, openCards)
+                        Spacer(Modifier.width(8.dp))
+                        GlassIconButton(Icons.Default.NotificationsNone) { showRequestInfo = true }
+                    }
+                    Spacer(Modifier.height(27.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Wallet Balance", color = White.copy(alpha = .78f), fontSize = 12.sp)
+                        Spacer(Modifier.width(8.dp))
+                        IconButton(onClick = toggle, modifier = Modifier.size(28.dp)) {
+                            Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, "Скрыть баланс", tint = White.copy(alpha = .9f), modifier = Modifier.size(17.dp))
                         }
+                    }
+                    AnimatedContent(
+                        targetState = if (visible) money(balance) else "•••••• ₽",
+                        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                        label = "wallet_balance"
+                    ) { value ->
+                        Text(value, color = White, fontSize = 37.sp, fontWeight = FontWeight.ExtraBold,
+                            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum", letterSpacing = (-1.2).sp))
+                    }
+                    Text("Основной счёт · RUB", color = White.copy(alpha = .72f), fontSize = 11.sp)
+                    Spacer(Modifier.height(25.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        HeroAction("Send", Icons.Default.NorthEast, transfer, Modifier.weight(1f))
+                        HeroAction("Request", Icons.Default.SouthWest, { showRequestInfo = true }, Modifier.weight(1f))
+                        HeroAction("Add funds", Icons.Default.Add, topup, Modifier.weight(1f))
+                        HeroAction("More", Icons.Default.GridView, openPayments, Modifier.weight(1f))
                     }
                 }
             }
         }
         item {
-            Text("Быстрые действия", Modifier.padding(start = 22.dp, top = 22.dp, bottom = 12.dp), color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickAction("Перевести", Icons.Default.Send, Purple, transfer, Modifier.weight(1f))
-                QuickAction("Пополнить", Icons.Default.AddCard, Green, topup, Modifier.weight(1f))
-                QuickAction("Вывести", Icons.Default.SouthWest, Color(0xFFFFB86B), withdraw, Modifier.weight(1f))
+            Spacer(Modifier.height(18.dp))
+            InviteBanner {
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "Присоединяйся ко мне в NEON WALLET!")
+                }
+                context.startActivity(Intent.createChooser(share, "Пригласить друга"))
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Мои продукты", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(top = 25.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Последние операции", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text("Все", Modifier.clickable(onClick = openCards), color = Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(17.dp)).background(Panel).clickable(onClick = openCards).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Purple.copy(alpha = .14f)), contentAlignment = Alignment.Center) { Icon(Icons.Default.CreditCard, null, tint = Purple) }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { Text("NEON виртуальная", color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold); Text("•••• 2048", color = Muted, fontSize = 11.sp) }
-                Icon(Icons.Default.ChevronRight, null, tint = Muted)
+                Text("View all", Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = openHistory).padding(7.dp), color = Muted, fontSize = 12.sp)
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Последние операции", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Text("Все", Modifier.clickable(onClick = openHistory), color = Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(23.dp)).background(Panel).padding(vertical = 8.dp)) {
+                if (txs.isEmpty()) {
+                    Text("Здесь появятся ваши операции", Modifier.fillMaxWidth().padding(18.dp), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+                } else {
+                    txs.take(5).forEach { tx -> TransactionRow(tx) { onTransactionClick(tx) } }
+                }
             }
         }
-        items(txs.take(5)) { tx -> TransactionRow(tx) { onTransactionClick(tx) } }
+        item {
+            Text("Демонстрационный кошелёк · реальные деньги не перемещаются",
+                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 17.dp),
+                color = Muted.copy(alpha = .7f), fontSize = 10.sp, textAlign = TextAlign.Center)
+        }
+    }
+
+    if (showRequestInfo) {
+        AlertDialog(
+            onDismissRequest = { showRequestInfo = false }, containerColor = Panel,
+            title = { Text("Request money", color = White, fontWeight = FontWeight.Bold) },
+            text = { Text("Запрос денег пока доступен только как элемент интерфейса. Отправка запроса не подключена.", color = Muted) },
+            confirmButton = { TextButton(onClick = { showRequestInfo = false }) { Text("Понятно", color = Purple, fontWeight = FontWeight.Bold) } }
+        )
     }
 }
 
 @Composable
-internal fun ActionButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit, filled: Boolean, modifier: Modifier = Modifier) {
-    Button(onClick = action, modifier = modifier.height(48.dp), colors = ButtonDefaults.buttonColors(containerColor = if (filled) Purple else Color(0xFF33244C)), shape = RoundedCornerShape(15.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-        Icon(icon, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp)); Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+private fun GlassIconButton(icon: ImageVector, onClick: () -> Unit) {
+    Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = .15f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = White, modifier = Modifier.size(20.dp))
     }
 }
 
 @Composable
-internal fun QuickAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, action: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Panel).clickable { action() }.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = .16f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = color) }
-        Spacer(Modifier.height(9.dp)); Text(label, color = White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+private fun HeroAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.height(76.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFF302078).copy(alpha = .32f))
+            .clickable(onClick = onClick).padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, null, tint = White, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(label, color = White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun InviteBanner(onInvite: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(142.dp).clip(RoundedCornerShape(23.dp))
+        .background(Brush.linearGradient(listOf(Color(0xFF7867F4), Color(0xFF4E45C4), Color(0xFF287A9B))))) {
+        Box(Modifier.align(Alignment.CenterEnd).offset(x = 22.dp, y = 20.dp).size(126.dp).graphicsLayer { rotationZ = -25f }
+            .clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color.White.copy(alpha = .38f), Color.White.copy(alpha = .04f)))))
+        Box(Modifier.align(Alignment.CenterEnd).offset(x = (-28).dp, y = (-18).dp).size(78.dp).graphicsLayer { rotationZ = 28f }
+            .clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFFD8D3FF).copy(alpha = .52f), Color(0xFF8F80F7).copy(alpha = .12f)))))
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 18.dp, end = 105.dp)) {
+            Text("Invite a friend", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Поделись NEON и приглашай друзей", color = White.copy(alpha = .82f), fontSize = 10.sp)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onInvite, modifier = Modifier.height(34.dp), shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                contentPadding = PaddingValues(horizontal = 17.dp, vertical = 0.dp)) {
+                Text("Invite", color = Color(0xFF17131F), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ActionButton(label: String, icon: ImageVector, action: () -> Unit, filled: Boolean, modifier: Modifier = Modifier) {
+    Button(onClick = action, modifier = modifier.height(48.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = if (filled) Purple else Color(0xFF33244C)),
+        shape = RoundedCornerShape(15.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+        Icon(icon, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(7.dp))
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun QuickAction(label: String, icon: ImageVector, color: Color, action: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Panel).clickable(onClick = action).padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = color)
+        }
+        Spacer(Modifier.height(9.dp))
+        Text(label, color = White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
 
 @Composable
 internal fun TransactionRow(tx: Tx, onClick: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).animateContentSize().clip(RoundedCornerShape(16.dp)).background(Panel).clickable(onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(if (tx.incoming) Green.copy(alpha = .13f) else Purple.copy(alpha = .15f)), contentAlignment = Alignment.Center) {
-            Icon(if (tx.incoming) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward, null, tint = if (tx.incoming) Green else Purple)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 5.dp).clip(RoundedCornerShape(16.dp))
+        .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF101015)), contentAlignment = Alignment.Center) {
+            Icon(if (tx.incoming) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward, null,
+                tint = if (tx.incoming) Green else Color(0xFFFF858D), modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(tx.title, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("${tx.date} · ${tx.status}", color = Muted, fontSize = 11.sp)
+            Text(tx.title, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(if (tx.operationId.isNotBlank()) "ID ${tx.operationId}" else "NEON WALLET", color = Muted, fontSize = 9.sp, maxLines = 1)
+            Text(tx.date, color = Muted.copy(alpha = .85f), fontSize = 10.sp)
         }
         val signedAmount = when {
             tx.amount > 0 -> "+" + money(tx.amount)
             tx.amount < 0 -> "−" + money(tx.amount)
             else -> money(0)
         }
-        Text(signedAmount, color = if (tx.incoming) Green else White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(signedAmount, color = if (tx.incoming) Green else Color(0xFFFF858D), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
