@@ -104,7 +104,7 @@ internal fun MoneyDialog(
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val sendInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val sendPressEvent by sendInteraction.interactions.collectAsState(initial = null)
+    val sendPressEvent by sendInteraction.interactions.collectAsState(initial = PressInteraction.Release(PressInteraction.Press(androidx.compose.ui.geometry.Offset.Zero)))
     val sendPressed = sendPressEvent is PressInteraction.Press
     val sendScale by androidx.compose.animation.core.animateFloatAsState(if (sendPressed) .985f else 1f, androidx.compose.animation.core.tween(110), label = "send_button_press")
     val parsedAmount = amount.toLongOrNull() ?: 0L
