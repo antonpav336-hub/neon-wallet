@@ -153,7 +153,7 @@ internal fun MoneyDialog(
                 Box(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(bottomStart = 25.dp, bottomEnd = 25.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFFA596FF), Color(0xFF5B3FD9))))
+                        .background(Brush.linearGradient(listOf(Purple, Purple.copy(alpha = .72f), Purple.copy(alpha = .48f))))
                 ) {
                     Row(
                         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -740,6 +740,7 @@ private fun ReceiptContent(
     kind: String, amount: Long, recipient: String, bank: String, time: String, id: String,
     onCopy: () -> Unit, onShare: () -> Unit
 ) {
+    val animatedAmount by androidx.compose.animation.core.animateFloatAsState(amount.toFloat(), androidx.compose.animation.core.tween(760), label = "receipt_amount_count")
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -749,7 +750,7 @@ private fun ReceiptContent(
         Spacer(Modifier.height(18.dp))
         Text(if (kind == "transfer") "Перевод отправлен" else "Операция выполнена",
             color = Green, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Text("$amount ₽", color = White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+        Text("${animatedAmount.toLong()} ₽", color = White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(22.dp))
         ReceiptLine("Получатель", recipient.ifBlank { "—" })
         ReceiptLine("Банк назначения", bank)
