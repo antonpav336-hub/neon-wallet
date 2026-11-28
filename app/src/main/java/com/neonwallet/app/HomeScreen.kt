@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.*
 @Composable
 internal fun Header() {
     Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Purple, Color(0xFF5B3FD9)))), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Purple, Purple.copy(alpha = .68f)))), contentAlignment = Alignment.Center) {
             Icon(Icons.Default.Bolt, null, tint = White, modifier = Modifier.size(23.dp))
         }
         Spacer(Modifier.width(11.dp))
