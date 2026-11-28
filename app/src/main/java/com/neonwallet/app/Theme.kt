@@ -37,12 +37,12 @@ import java.text.NumberFormat
 import java.util.Locale
 
 
-internal val Bg = Color(0xFF0B0A10)
-internal val Panel = Color(0xFF19171F)
-internal val Purple = Color(0xFFB39BE8)
-internal val Muted = Color(0xFFA39CAB)
+internal val Bg = Color(0xFF0B0B0E)
+internal val Panel = Color(0xFF1B1B21)
+internal val Purple = Color(0xFFA596FF)
+internal val Muted = Color(0xFF9998A3)
 internal val White = Color(0xFFF7F5FA)
-internal val Green = Color(0xFF72CBA8)
+internal val Green = Color(0xFF55C997)
 
 
 internal val NeonThemeColors = darkColorScheme(background = Bg, surface = Panel, primary = Purple, onSurface = White)
