@@ -568,36 +568,44 @@ private fun TransferRecipientSummary(
     onEditBank: () -> Unit,
     compact: Boolean = false
 ) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel)
-        .border(1.dp, Purple.copy(alpha = .18f), RoundedCornerShape(20.dp)).padding(15.dp)) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(Panel).padding(15.dp)
+    ) {
+        Text("Send to", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(9.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(if (compact) 42.dp else 48.dp).clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Purple, Color(0xFF655478)))),
-                contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(if (compact) 42.dp else 48.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(Color(0xFFA596FF), Color(0xFF5B3FD9)))),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(name.firstOrNull()?.uppercase() ?: "?", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                if (phone.isNotBlank()) Text(phone, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+                if (phone.isNotBlank()) Text(phone, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                if (bank.isNotBlank()) Text(bank, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
             }
-            if (!compact) TextButton(onClick = onEditRecipient) { Text("Изменить", color = Purple, fontSize = 11.sp) }
+            if (!compact) {
+                TextButton(
+                    onClick = onEditRecipient,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.textButtonColors(containerColor = Color(0xFF292930), contentColor = White),
+                    contentPadding = PaddingValues(horizontal = 15.dp, vertical = 7.dp)
+                ) { Text("Change", fontSize = 10.sp, fontWeight = FontWeight.SemiBold) }
+            }
         }
-        if (bank.isNotBlank()) {
-            HorizontalDivider(color = White.copy(alpha = .07f), modifier = Modifier.padding(vertical = 12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BankMark(bank, Purple)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Банк получателя", color = Muted, fontSize = 10.sp)
-                    Text(bank, color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
-                if (!compact) TextButton(onClick = onEditBank) { Text("Изменить", color = Purple, fontSize = 11.sp) }
-            }
+        if (bank.isNotBlank() && !compact) {
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = onEditBank,
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)
+            ) { Text("Изменить банк", color = Purple, fontSize = 10.sp) }
         }
     }
 }
-
 private fun readPhoneContacts(context: android.content.Context): List<Pair<String, String>> {
     val result = mutableListOf<Pair<String, String>>()
     val cursor = context.contentResolver.query(
