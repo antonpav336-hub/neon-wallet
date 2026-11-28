@@ -102,6 +102,9 @@ internal fun MoneyDialog(
     var receiptTime by remember { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    val sendInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val sendPressed by sendInteraction.collectIsPressedAsState()
+    val sendScale by androidx.compose.animation.core.animateFloatAsState(if (sendPressed) .985f else 1f, androidx.compose.animation.core.tween(110), label = "send_button_press")
     val parsedAmount = amount.toLongOrNull() ?: 0L
     val transfer = kind == "transfer"
     val action = when (kind) {
@@ -381,7 +384,8 @@ internal fun MoneyDialog(
                                 }
                             },
                             enabled = canSend,
-                            modifier = Modifier.fillMaxWidth().height(58.dp),
+                            interactionSource = sendInteraction,
+                            modifier = Modifier.fillMaxWidth().height(58.dp).graphicsLayer { scaleX = sendScale; scaleY = sendScale },
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.White, disabledContainerColor = Panel,
