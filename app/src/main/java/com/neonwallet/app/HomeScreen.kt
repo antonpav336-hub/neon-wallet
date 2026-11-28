@@ -54,13 +54,16 @@ internal fun Home(
     val email = authPrefs.getString("current_email", "").orEmpty()
     val fullName = authPrefs.getString("name_$email", email.substringBefore("@")).orEmpty()
     var showRequestInfo by remember { mutableStateOf(false) }
+    val animatedBalance by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = balance.toFloat(), animationSpec = androidx.compose.animation.core.tween(850), label = "balance_count_up"
+    )
 
     LazyColumn(Modifier.fillMaxSize().background(Bg), contentPadding = PaddingValues(bottom = 26.dp)) {
         item {
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp))
                     .background(Brush.linearGradient(
-                        colors = listOf(Color(0xFFA596FF), Color(0xFF7960E8), Color(0xFF5B3FD9)),
+                        colors = listOf(Purple, Purple.copy(alpha = .82f), Purple.copy(alpha = .62f)),
                         start = androidx.compose.ui.geometry.Offset(0f, 0f),
                         end = androidx.compose.ui.geometry.Offset(900f, 900f)
                     ))
@@ -91,7 +94,7 @@ internal fun Home(
                         }
                     }
                     AnimatedContent(
-                        targetState = if (visible) money(balance) else "•••••• ₽",
+                        targetState = if (visible) money(animatedBalance.toLong()) else "•••••• ₽",
                         transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
                         label = "wallet_balance"
                     ) { value ->
@@ -154,16 +157,22 @@ internal fun Home(
 
 @Composable
 private fun GlassIconButton(icon: ImageVector, onClick: () -> Unit) {
-    Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = .15f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) .93f else 1f, androidx.compose.animation.core.tween(110), label = "glass_button_press")
+    Box(Modifier.size(42.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(Color.White.copy(alpha = .15f)).clickable(interactionSource = interaction, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = White, modifier = Modifier.size(20.dp))
     }
 }
 
 @Composable
 private fun HeroAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) .96f else 1f, androidx.compose.animation.core.tween(110), label = "hero_action_press")
     Column(
-        modifier.height(76.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFF302078).copy(alpha = .32f))
-            .clickable(onClick = onClick).padding(vertical = 10.dp),
+        modifier.graphicsLayer { scaleX = scale; scaleY = scale }.height(76.dp).clip(RoundedCornerShape(17.dp)).background(Purple.copy(alpha = .22f))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick).padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Icon(icon, null, tint = White, modifier = Modifier.size(21.dp))
@@ -205,7 +214,10 @@ internal fun ActionButton(label: String, icon: ImageVector, action: () -> Unit, 
 
 @Composable
 internal fun QuickAction(label: String, icon: ImageVector, color: Color, action: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Panel).clickable(onClick = action).padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) .96f else 1f, androidx.compose.animation.core.tween(110), label = "quick_action_press")
+    Column(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(18.dp)).background(Panel).clickable(interactionSource = interaction, indication = null, onClick = action).padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = color)
         }
