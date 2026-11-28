@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
@@ -26,14 +27,17 @@ internal fun Cards(
     var showLimitEditor by remember { mutableStateOf(false) }
     var showCardInfo by remember { mutableStateOf(false) }
     var limitInput by remember(cardLimit) { mutableStateOf(cardLimit.toString()) }
-    var selectedColor by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val stylePrefs = remember(context) { context.getSharedPreferences("neon_card_style", android.content.Context.MODE_PRIVATE) }
+    var selectedColor by remember { mutableIntStateOf(stylePrefs.getInt("selected_color", 0).coerceIn(0, 3)) }
+    SideEffect { setWalletAccent(selectedColor) }
     val cardGradients = listOf(
         listOf(Color(0xFFA596FF), Color(0xFF5B3FD9)),
         listOf(Color(0xFF5BD6E7), Color(0xFF2872B8)),
-        listOf(Color(0xFF56545E), Color(0xFF24232A)),
+        listOf(Color(0xFF777985), Color(0xFF24232A)),
         listOf(Color(0xFFFFB36B), Color(0xFFCE653D))
     )
-    val swatches = listOf(Color(0xFF8D79F5), Color(0xFF42BFD1), Color(0xFF45434D), Color(0xFFEF9252))
+    val swatches = listOf(Color(0xFF8D79F5), Color(0xFF42BFD1), Color(0xFF777985), Color(0xFFEF9252))
 
     Column(Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -79,7 +83,7 @@ internal fun Cards(
                 swatches.forEachIndexed { index, color ->
                     Box(Modifier.size(if (selectedColor == index) 30.dp else 25.dp).clip(CircleShape).background(color)
                         .then(if (selectedColor == index) Modifier.border(2.dp, Color.White, CircleShape) else Modifier)
-                        .clickable { selectedColor = index })
+                        .clickable { selectedColor = index; stylePrefs.edit().putInt("selected_color", index).apply(); setWalletAccent(index) })
                 }
             }
             Spacer(Modifier.width(22.dp))
