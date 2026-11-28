@@ -105,7 +105,7 @@ internal fun MoneyDialog(
     val parsedAmount = amount.toLongOrNull() ?: 0L
     val transfer = kind == "transfer"
     val action = when (kind) {
-        "transfer" -> "Перевести"
+        "transfer" -> "Send"
         "withdraw" -> "Вывести"
         "card_payment" -> "Оплатить"
         else -> "Пополнить"
@@ -298,10 +298,11 @@ internal fun MoneyDialog(
                                     )
                                     Spacer(Modifier.width(7.dp))
                                     Text("₽", color = Muted, fontSize = 18.sp, modifier = Modifier.padding(bottom = 6.dp))
+                                    Box(Modifier.padding(start = 4.dp, bottom = 8.dp).width(2.dp).height(27.dp).background(Purple))
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Ваш баланс", color = Muted, fontSize = 11.sp)
-                                    Text(money(balance), color = if (liveError != null) Color(0xFFFF858D) else Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Остаток после перевода", color = Muted, fontSize = 11.sp)
+                                    Text(money((balance - parsedAmount).coerceAtLeast(0L)), color = Color(0xFFFF858D), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 if (liveError != null) Text(liveError, color = Color(0xFFFF858D), fontSize = 11.sp)
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
