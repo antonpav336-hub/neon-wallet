@@ -106,6 +106,8 @@ private fun WalletMain(onSignOut: () -> Unit) {
     val accountFullName = authPrefs.getString("name_$accountEmail", accountEmail.substringBefore("@")) ?: accountEmail.substringBefore("@")
     val accountKey = remember(accountEmail) { android.util.Base64.encodeToString(accountEmail.toByteArray(), android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING) }
     val prefs = remember(context, accountKey) { context.getSharedPreferences("neon_wallet_demo_$accountKey", android.content.Context.MODE_PRIVATE) }
+    val cardStylePrefs = remember(context) { context.getSharedPreferences("neon_card_style", android.content.Context.MODE_PRIVATE) }
+    SideEffect { setWalletAccent(cardStylePrefs.getInt("selected_color", 0)) }
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(Tab.HOME) }
     var balance by remember(accountKey) { mutableLongStateOf(0L) }
