@@ -217,7 +217,7 @@ private fun PromoTile(title: String, subtitle: String, icon: ImageVector, onClic
         Modifier.width(178.dp).height(150.dp).clip(RoundedCornerShape(22.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF51475F), Color(0xFF25212D))))
             .border(1.dp, Purple.copy(alpha = .24f), RoundedCornerShape(22.dp))
-            .clickable { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
+            .clickable(onClick = onClick)
     ) {
         Image(painterResource(R.drawable.bg_neon_payments), contentDescription = null,
             contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(0.26f))
