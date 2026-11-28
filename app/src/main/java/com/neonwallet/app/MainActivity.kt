@@ -192,10 +192,20 @@ private fun WalletMain(onSignOut: () -> Unit) {
                             Tab.HOME -> Home(balance, showBalance, { showBalance = !showBalance }, { dialog = "topup" },
                                 { if (cardFrozen) dialog = "card_frozen" else dialog = "transfer" }, { if (cardFrozen) dialog = "card_frozen" else dialog = "withdraw" }, txs, { tab = Tab.CARDS }, { tab = Tab.HISTORY }, { tab = Tab.PAYMENTS },
                                 { selectedReceipt = it })
-                            Tab.PAYMENTS -> Payments(balance, cardFrozen, cardLimit, { if (cardFrozen) dialog = "card_frozen" else dialog = "transfer" }, { dialog = "topup" }, { if (cardFrozen) dialog = "card_frozen" else dialog = "withdraw" }) {
-                                if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) dialog = "qr"
-                                else cameraPermission.launch(android.Manifest.permission.CAMERA)
-                            }
+                            Tab.PAYMENTS -> Payments(
+                                balance, cardFrozen, cardLimit,
+                                { if (cardFrozen) dialog = "card_frozen" else { qrRecipient = ""; dialog = "transfer" } },
+                                { dialog = "topup" },
+                                { if (cardFrozen) dialog = "card_frozen" else dialog = "withdraw" },
+                                onScanQr = {
+                                    if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) dialog = "qr"
+                                    else cameraPermission.launch(android.Manifest.permission.CAMERA)
+                                },
+                                onFavoriteTransfer = { recipient ->
+                                    if (cardFrozen) dialog = "card_frozen"
+                                    else { qrRecipient = recipient; dialog = "transfer" }
+                                }
+                            )
                             Tab.CARDS -> Cards(cardFrozen, cardLimit, accountFullName, {
                                 val next = !cardFrozen
                                 cardFrozen = next
