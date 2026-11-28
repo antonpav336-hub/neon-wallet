@@ -6,7 +6,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,10 +33,12 @@ internal fun Cards(
     var showLimitEditor by remember { mutableStateOf(false) }
     var showCardInfo by remember { mutableStateOf(false) }
     val getCardInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val getCardPressed by getCardInteraction.collectIsPressedAsState()
+    val getCardPressEvent by getCardInteraction.interactions.collectAsState(initial = null)
+    val getCardPressed = getCardPressEvent is PressInteraction.Press
     val getCardScale by androidx.compose.animation.core.animateFloatAsState(if (getCardPressed) .97f else 1f, androidx.compose.animation.core.tween(110), label = "get_card_press")
     val payInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val payPressed by payInteraction.collectIsPressedAsState()
+    val payPressEvent by payInteraction.interactions.collectAsState(initial = null)
+    val payPressed = payPressEvent is PressInteraction.Press
     val payScale by androidx.compose.animation.core.animateFloatAsState(if (payPressed) .97f else 1f, androidx.compose.animation.core.tween(110), label = "pay_card_press")
     var limitInput by remember(cardLimit) { mutableStateOf(cardLimit.toString()) }
     val context = LocalContext.current
