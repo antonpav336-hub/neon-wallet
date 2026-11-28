@@ -31,12 +31,18 @@ internal fun Cards(
     var showDetails by remember { mutableStateOf(false) }
     var showLimitEditor by remember { mutableStateOf(false) }
     var showCardInfo by remember { mutableStateOf(false) }
+    val getCardInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val getCardPressed by getCardInteraction.collectIsPressedAsState()
+    val getCardScale by androidx.compose.animation.core.animateFloatAsState(if (getCardPressed) .97f else 1f, androidx.compose.animation.core.tween(110), label = "get_card_press")
+    val payInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val payPressed by payInteraction.collectIsPressedAsState()
+    val payScale by androidx.compose.animation.core.animateFloatAsState(if (payPressed) .97f else 1f, androidx.compose.animation.core.tween(110), label = "pay_card_press")
     var limitInput by remember(cardLimit) { mutableStateOf(cardLimit.toString()) }
     val context = LocalContext.current
     val sensorManager = remember(context) { context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager }
     val rotationSensor = remember(sensorManager) { sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) }
-    var tiltX by remember { mutableFloatStateOf(0f) }
-    var tiltY by remember { mutableFloatStateOf(0f) }
+    var tiltX by remember { mutableStateOf(0f) }
+    var tiltY by remember { mutableStateOf(0f) }
     val animatedTiltX by androidx.compose.animation.core.animateFloatAsState(tiltX, androidx.compose.animation.core.tween(180), label = "card_tilt_x")
     val animatedTiltY by androidx.compose.animation.core.animateFloatAsState(tiltY, androidx.compose.animation.core.tween(180), label = "card_tilt_y")
     DisposableEffect(sensorManager, rotationSensor) {
@@ -122,7 +128,7 @@ internal fun Cards(
                 Text("Твоя цифровая карта NEON. Меняй цвет, управляй лимитом и настройками.",
                     color = Muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 7.dp))
                 Spacer(Modifier.height(17.dp))
-                Button(onClick = { showCardInfo = true }, modifier = Modifier.height(46.dp), shape = CircleShape,
+                Button(onClick = { showCardInfo = true }, interactionSource = getCardInteraction, modifier = Modifier.height(46.dp).graphicsLayer { scaleX = getCardScale; scaleY = getCardScale }, shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White), contentPadding = PaddingValues(horizontal = 25.dp)) {
                     Text("Get Card", color = Color(0xFF111116), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
@@ -156,7 +162,7 @@ internal fun Cards(
                     Icon(if (showDetails) Icons.Default.VisibilityOff else Icons.Default.Visibility, null)
                     Spacer(Modifier.width(7.dp)); Text(if (showDetails) "Скрыть" else "Реквизиты", fontSize = 12.sp)
                 }
-                Button(onClick = onPay, enabled = !frozen, modifier = Modifier.weight(1f).height(48.dp),
+                Button(onClick = onPay, enabled = !frozen, interactionSource = payInteraction, modifier = Modifier.weight(1f).height(48.dp).graphicsLayer { scaleX = payScale; scaleY = payScale },
                     shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
                     Icon(Icons.Default.ShoppingBag, null); Spacer(Modifier.width(7.dp))
                     Text("Оплатить", fontSize = 12.sp, fontWeight = FontWeight.Bold)
