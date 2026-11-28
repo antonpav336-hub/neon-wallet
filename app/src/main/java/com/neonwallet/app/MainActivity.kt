@@ -2,7 +2,7 @@ package com.neonwallet.app
 
 import android.os.Bundle
 import android.content.Intent
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -51,7 +51,7 @@ private object WalletSession {
     var unlocked: Boolean = false
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onDestroy() {
         if (isFinishing && !isChangingConfigurations) WalletSession.unlocked = false
         super.onDestroy()
@@ -233,7 +233,7 @@ private fun WalletMain(onSignOut: () -> Unit) {
                                 }
                             }, onBack = { tab = Tab.HOME }, onPay = { if (canUseCard(cardFrozen)) dialog = "card_payment" })
                             Tab.HISTORY -> History(txs) { selectedReceipt = it }
-                            Tab.PROFILE -> Profile(accountEmail, accountFullName, accountId, onSignOut)
+                            Tab.PROFILE -> Profile(accountEmail, accountFullName, accountId, authPrefs, prefs, onSignOut)
                         }
                     }
                 }
