@@ -151,3 +151,15 @@ internal fun Cards(
         )
     }
 }
+
+
+@Composable
+internal fun SummaryTile(label: String, amount: Long, tint: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(Panel).padding(15.dp)
+    ) {
+        Text(label, color = Muted, fontSize = 11.sp)
+        Spacer(Modifier.height(7.dp))
+        Text(money(amount), color = tint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
