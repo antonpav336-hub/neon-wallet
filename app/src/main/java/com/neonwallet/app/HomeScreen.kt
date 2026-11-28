@@ -159,7 +159,8 @@ internal fun Home(
 @Composable
 private fun GlassIconButton(icon: ImageVector, onClick: () -> Unit) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interactions.collectAsState(initial = null)
+    val pressEvent by interaction.interactions.collectAsState(initial = null)
+    val pressed = pressEvent is PressInteraction.Press
     val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) .93f else 1f, androidx.compose.animation.core.tween(110), label = "glass_button_press")
     Box(Modifier.size(42.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape).background(Color.White.copy(alpha = .15f)).clickable(interactionSource = interaction, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = White, modifier = Modifier.size(20.dp))
@@ -169,7 +170,8 @@ private fun GlassIconButton(icon: ImageVector, onClick: () -> Unit) {
 @Composable
 private fun HeroAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interactions.collectAsState(initial = null)
+    val pressEvent by interaction.interactions.collectAsState(initial = null)
+    val pressed = pressEvent is PressInteraction.Press
     val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) .96f else 1f, androidx.compose.animation.core.tween(110), label = "hero_action_press")
     Column(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.height(76.dp).clip(RoundedCornerShape(17.dp)).background(Purple.copy(alpha = .22f))
@@ -216,7 +218,8 @@ internal fun ActionButton(label: String, icon: ImageVector, action: () -> Unit, 
 @Composable
 internal fun QuickAction(label: String, icon: ImageVector, color: Color, action: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interactions.collectAsState(initial = null)
+    val pressEvent by interaction.interactions.collectAsState(initial = null)
+    val pressed = pressEvent is PressInteraction.Press
     val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) .96f else 1f, androidx.compose.animation.core.tween(110), label = "quick_action_press")
     Column(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(18.dp)).background(Panel).clickable(interactionSource = interaction, indication = null, onClick = action).padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
