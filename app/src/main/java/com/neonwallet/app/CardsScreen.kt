@@ -1,5 +1,10 @@
 package com.neonwallet.app
 
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +33,31 @@ internal fun Cards(
     var showCardInfo by remember { mutableStateOf(false) }
     var limitInput by remember(cardLimit) { mutableStateOf(cardLimit.toString()) }
     val context = LocalContext.current
+    val sensorManager = remember(context) { context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager }
+    val rotationSensor = remember(sensorManager) { sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) }
+    var tiltX by remember { mutableFloatStateOf(0f) }
+    var tiltY by remember { mutableFloatStateOf(0f) }
+    val animatedTiltX by androidx.compose.animation.core.animateFloatAsState(tiltX, androidx.compose.animation.core.tween(180), label = "card_tilt_x")
+    val animatedTiltY by androidx.compose.animation.core.animateFloatAsState(tiltY, androidx.compose.animation.core.tween(180), label = "card_tilt_y")
+    DisposableEffect(sensorManager, rotationSensor) {
+        if (rotationSensor == null) {
+            onDispose { }
+        } else {
+            val rotation = FloatArray(9)
+            val orientation = FloatArray(3)
+            val listener = object : SensorEventListener {
+                override fun onSensorChanged(event: SensorEvent) {
+                    SensorManager.getRotationMatrixFromVector(rotation, event.values)
+                    SensorManager.getOrientation(rotation, orientation)
+                    tiltX = (Math.toDegrees(orientation[1].toDouble()).toFloat() * .28f).coerceIn(-7f, 7f)
+                    tiltY = (Math.toDegrees(orientation[2].toDouble()).toFloat() * .28f).coerceIn(-7f, 7f)
+                }
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+            }
+            sensorManager.registerListener(listener, rotationSensor, SensorManager.SENSOR_DELAY_UI)
+            onDispose { sensorManager.unregisterListener(listener) }
+        }
+    }
     val stylePrefs = remember(context) { context.getSharedPreferences("neon_card_style", android.content.Context.MODE_PRIVATE) }
     var selectedColor by remember { mutableIntStateOf(stylePrefs.getInt("selected_color", 0).coerceIn(0, 3)) }
     SideEffect { setWalletAccent(selectedColor) }
@@ -52,7 +82,7 @@ internal fun Cards(
 
         Box(Modifier.fillMaxWidth().height(278.dp)) {
             Box(Modifier.align(Alignment.Center).offset(x = 28.dp).width(350.dp).height(218.dp)
-                .graphicsLayer { rotationZ = -14f }.clip(RoundedCornerShape(27.dp))
+                .graphicsLayer { rotationZ = -14f + animatedTiltY * .18f; rotationX = animatedTiltX; rotationY = animatedTiltY; cameraDistance = 12f * density }.clip(RoundedCornerShape(27.dp))
                 .background(Brush.linearGradient(cardGradients[selectedColor]))) {
                 Box(Modifier.align(Alignment.TopEnd).offset(x = 42.dp, y = (-48).dp).size(180.dp)
                     .graphicsLayer { rotationZ = 28f }.clip(RoundedCornerShape(34.dp)).background(Color.White.copy(alpha = .11f)))
