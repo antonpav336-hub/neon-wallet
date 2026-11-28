@@ -190,7 +190,7 @@ private fun WalletMain(onSignOut: () -> Unit) {
                     }, label = "neon_wallet_tabs") { screen ->
                         when (screen) {
                             Tab.HOME -> Home(balance, showBalance, { showBalance = !showBalance }, { dialog = "topup" },
-                                { if (cardFrozen) dialog = "card_frozen" else dialog = "transfer" }, { if (cardFrozen) dialog = "card_frozen" else dialog = "withdraw" }, txs, { tab = Tab.CARDS }, { tab = Tab.HISTORY },
+                                { if (cardFrozen) dialog = "card_frozen" else dialog = "transfer" }, { if (cardFrozen) dialog = "card_frozen" else dialog = "withdraw" }, txs, { tab = Tab.CARDS }, { tab = Tab.HISTORY }, { tab = Tab.PAYMENTS },
                                 { selectedReceipt = it })
                             Tab.PAYMENTS -> Payments(balance, cardFrozen, cardLimit, { if (cardFrozen) dialog = "card_frozen" else dialog = "transfer" }, { dialog = "topup" }, { if (cardFrozen) dialog = "card_frozen" else dialog = "withdraw" }) {
                                 if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) dialog = "qr"
@@ -219,7 +219,7 @@ private fun WalletMain(onSignOut: () -> Unit) {
                                         serverMessage = e.message ?: "Не удалось сохранить лимит карты на сервере."
                                     }
                                 }
-                            }) { if (canUseCard(cardFrozen)) dialog = "card_payment" }
+                            }, onBack = { tab = Tab.HOME }, onPay = { if (canUseCard(cardFrozen)) dialog = "card_payment" })
                             Tab.HISTORY -> History(txs) { selectedReceipt = it }
                             Tab.PROFILE -> Profile(accountEmail, accountFullName, accountId, onSignOut)
                         }
