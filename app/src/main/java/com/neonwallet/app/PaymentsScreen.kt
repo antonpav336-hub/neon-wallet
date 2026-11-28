@@ -236,7 +236,7 @@ private fun PromoTile(title: String, subtitle: String, icon: ImageVector, onClic
 @Composable
 private fun TransferShortcut(label: String, icon: ImageVector, onClick: () -> Unit) {
     Column(
-        Modifier.width(72.dp).clip(RoundedCornerShape(14.dp)).clickable { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
+        Modifier.width(72.dp).clip(RoundedCornerShape(14.dp)).clickable { onClick() }
             .padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -267,7 +267,7 @@ private fun MiniPromo(title: String, subtitle: String, icon: ImageVector, onClic
 @Composable
 private fun PaymentCategory(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onClick() }
             .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
