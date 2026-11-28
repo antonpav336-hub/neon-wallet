@@ -7,7 +7,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,8 +32,20 @@ internal fun Payments(
     onTransfer: () -> Unit,
     onTopup: () -> Unit,
     onWithdraw: () -> Unit,
-    onScanQr: () -> Unit
+    onScanQr: () -> Unit,
+    onFavoriteTransfer: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val favoritePrefs = remember(context) { context.getSharedPreferences("neon_payment_favorites", android.content.Context.MODE_PRIVATE) }
+    var favorites by remember { mutableStateOf(favoritePrefs.getStringSet("recipients", emptySet())?.toList().orEmpty()) }
+    var showFavoriteDialog by remember { mutableStateOf(false) }
+    var favoriteInput by remember { mutableStateOf("") }
+    var favoriteError by remember { mutableStateOf("") }
+    fun saveFavorites(next: List<String>) {
+        favorites = next
+        favoritePrefs.edit().putStringSet("recipients", next.toSet()).apply()
+    }
     Column(Modifier.fillMaxSize().background(Bg)) {
         Header()
         Column(
@@ -53,6 +68,45 @@ internal fun Payments(
                 PromoTile("NEON Переводы", "Быстро и удобно", Icons.Default.Bolt, onTransfer)
                 PromoTile("Мои шаблоны", "Частые операции", Icons.Default.Bookmarks, onTransfer)
                 PromoTile("Пополнение", "Демо-счёт", Icons.Default.AddCard, onTopup)
+            }
+
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                .clip(RoundedCornerShape(22.dp)).background(Panel).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Избранные получатели", color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Быстрый доступ к частым переводам", color = Muted, fontSize = 11.sp)
+                    }
+                    TextButton(onClick = { favoriteInput = ""; favoriteError = ""; showFavoriteDialog = true }) {
+                        Icon(Icons.Default.Add, null, tint = Purple, modifier = Modifier.size(17.dp))
+                        Text("Добавить", color = Purple)
+                    }
+                }
+                if (favorites.isEmpty()) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Bg).padding(13.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.PersonAddAlt1, null, tint = Purple)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Добавь номер телефона или счёта — он появится здесь", color = Muted, fontSize = 12.sp)
+                    }
+                } else {
+                    favorites.forEach { recipient ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Bg)
+                            .clickable { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onFavoriteTransfer(recipient) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(38.dp).clip(CircleShape).background(Purple.copy(alpha = .18f)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Person, null, tint = Purple)
+                            }
+                            Spacer(Modifier.width(11.dp))
+                            Text(recipient, Modifier.weight(1f), color = White, fontSize = 13.sp)
+                            IconButton(onClick = { saveFavorites(favorites.filterNot { it == recipient }) }) {
+                                Icon(Icons.Default.Close, "Удалить из избранного", tint = Muted)
+                            }
+                            Icon(Icons.Default.ChevronRight, null, tint = Muted)
+                        }
+                    }
+                }
             }
 
             Column(
@@ -129,6 +183,32 @@ internal fun Payments(
             Spacer(Modifier.height(12.dp))
         }
     }
+    if (showFavoriteDialog) {
+        AlertDialog(
+            onDismissRequest = { showFavoriteDialog = false },
+            containerColor = Panel,
+            title = { Text("Новый получатель", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Введи номер телефона или счёта. Это сохранится только на этом устройстве.", color = Muted, fontSize = 12.sp)
+                    OutlinedTextField(value = favoriteInput, onValueChange = { favoriteInput = it.take(64); favoriteError = "" },
+                        singleLine = true, label = { Text("Телефон или счёт") },
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = White, unfocusedTextColor = White,
+                            focusedBorderColor = Purple, unfocusedBorderColor = Muted, focusedLabelColor = Purple, unfocusedLabelColor = Muted))
+                    if (favoriteError.isNotBlank()) Text(favoriteError, color = Color(0xFFFF8C9B), fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val value = favoriteInput.trim()
+                    if (value.length < 4) favoriteError = "Введи корректный номер или счёт."
+                    else if (favorites.any { it.equals(value, true) }) favoriteError = "Этот получатель уже есть."
+                    else { saveFavorites(favorites + value); showFavoriteDialog = false }
+                }) { Text("Сохранить", color = Purple) }
+            },
+            dismissButton = { TextButton(onClick = { showFavoriteDialog = false }) { Text("Отмена", color = Muted) } }
+        )
+    }
 }
 
 @Composable
@@ -137,7 +217,7 @@ private fun PromoTile(title: String, subtitle: String, icon: ImageVector, onClic
         Modifier.width(178.dp).height(150.dp).clip(RoundedCornerShape(22.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF51475F), Color(0xFF25212D))))
             .border(1.dp, Purple.copy(alpha = .24f), RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
+            .clickable { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
     ) {
         Image(painterResource(R.drawable.bg_neon_payments), contentDescription = null,
             contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(0.26f))
@@ -156,7 +236,7 @@ private fun PromoTile(title: String, subtitle: String, icon: ImageVector, onClic
 @Composable
 private fun TransferShortcut(label: String, icon: ImageVector, onClick: () -> Unit) {
     Column(
-        Modifier.width(72.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)
+        Modifier.width(72.dp).clip(RoundedCornerShape(14.dp)).clickable { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
             .padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -187,7 +267,7 @@ private fun MiniPromo(title: String, subtitle: String, icon: ImageVector, onClic
 @Composable
 private fun PaymentCategory(title: String, subtitle: String, icon: ImageVector, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }
             .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
