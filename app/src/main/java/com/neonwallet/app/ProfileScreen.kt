@@ -145,12 +145,40 @@ internal fun Profile(email: String, fullName: String, accountId: String, onSignO
 
 @Composable
 internal fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color(0xFF100D18)).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceAround) {
-        listOf(Triple(Tab.HOME, Icons.Default.Home, "Главная"), Triple(Tab.PAYMENTS, Icons.Default.SwapHoriz, "Платежи"),
-            Triple(Tab.CARDS, Icons.Default.CreditCard, "Карты"), Triple(Tab.HISTORY, Icons.Default.ReceiptLong, "История"), Triple(Tab.PROFILE, Icons.Default.Person, "Профиль")).forEach { (tab, icon, label) ->
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).clickable { onSelect(tab) }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(icon, null, tint = if (selected == tab) Purple else Muted, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.height(3.dp)); Text(label, color = if (selected == tab) Purple else Muted, fontSize = 9.sp, fontWeight = if (selected == tab) FontWeight.Bold else FontWeight.Normal)
+    Row(
+        Modifier.fillMaxWidth().background(Bg).navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        listOf(
+            Triple(Tab.HOME, Icons.Default.Home, "Home"),
+            Triple(Tab.PAYMENTS, Icons.Default.SwapHoriz, "Платежи"),
+            Triple(Tab.CARDS, Icons.Default.CreditCard, "Карты"),
+            Triple(Tab.HISTORY, Icons.Default.ReceiptLong, "История"),
+            Triple(Tab.PROFILE, Icons.Default.Person, "Профиль")
+        ).forEach { (tab, icon, label) ->
+            val active = selected == tab
+            if (active) {
+                Row(
+                    Modifier.weight(1.45f).height(46.dp).clip(CircleShape)
+                        .background(Color.White).clickable { onSelect(tab) }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(icon, null, tint = Color(0xFF111116), modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text(label, color = Color(0xFF111116), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            } else {
+                Box(
+                    Modifier.weight(1f).height(46.dp).clip(CircleShape)
+                        .background(Panel).clickable { onSelect(tab) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, null, tint = Muted, modifier = Modifier.size(20.dp))
+                }
             }
         }
     }
