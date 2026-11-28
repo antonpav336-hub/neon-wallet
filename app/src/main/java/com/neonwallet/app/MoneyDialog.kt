@@ -24,7 +24,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -104,7 +104,8 @@ internal fun MoneyDialog(
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val sendInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val sendPressed by sendInteraction.collectIsPressedAsState()
+    val sendPressEvent by sendInteraction.interactions.collectAsState(initial = null)
+    val sendPressed = sendPressEvent is PressInteraction.Press
     val sendScale by androidx.compose.animation.core.animateFloatAsState(if (sendPressed) .985f else 1f, androidx.compose.animation.core.tween(110), label = "send_button_press")
     val parsedAmount = amount.toLongOrNull() ?: 0L
     val transfer = kind == "transfer"
