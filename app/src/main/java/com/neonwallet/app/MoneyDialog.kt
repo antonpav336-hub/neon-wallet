@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -149,27 +150,36 @@ internal fun MoneyDialog(
 
     Surface(modifier = Modifier.fillMaxSize(), color = Bg, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxSize().background(Bg)) {
-                Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(bottomStart = 25.dp, bottomEnd = 25.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFFA596FF), Color(0xFF5B3FD9))))
                 ) {
-                    IconButton(onClick = { goBackFlow() }, enabled = stage != "processing") {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Назад", tint = White)
+                    Row(
+                        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF392A86))
+                                .clickable(enabled = stage != "processing") { goBackFlow() },
+                            contentAlignment = Alignment.Center
+                        ) { Icon(Icons.Default.ArrowBack, contentDescription = "Назад", tint = Color.White) }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Text(
+                                when (stage) {
+                                    "processing" -> "Обработка перевода"
+                                    "success" -> "Чек операции"
+                                    "error" -> "Операция отклонена"
+                                    else -> if (transfer) when (flowStep) { "contacts" -> "Получатель"; "bank" -> "Банк получателя"; else -> "Перевод" } else action
+                                },
+                                color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Bolt, null, tint = Color.White.copy(alpha = .9f), modifier = Modifier.size(23.dp))
+                        }
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        when (stage) {
-                            "processing" -> "Обработка перевода"
-                            "success" -> "Чек операции"
-                            "error" -> "Операция отклонена"
-                            else -> if (transfer) when (flowStep) { "contacts" -> "Получатель"; "bank" -> "Банк получателя"; else -> "Перевод" } else action
-                        },
-                        color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Icon(Icons.Default.Bolt, null, tint = Purple, modifier = Modifier.size(28.dp))
                 }
-                HorizontalDivider(color = White.copy(alpha = .07f))
                 AnimatedContent(
                     targetState = if (stage == "editing" && transfer) flowStep else stage,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -270,37 +280,65 @@ internal fun MoneyDialog(
                                     singleLine = true, shape = RoundedCornerShape(16.dp), colors = neonFieldColors()
                                 )
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                                Text("Сумма, ₽", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                                    .background(Panel).padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(13.dp)
+                            ) {
+                                Text("Сумма перевода", color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Row(
-                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.Bottom
                                 ) {
-                                    listOf(500L, 1000L, 3000L, 5000L).forEach { preset ->
-                                        AmountChip(preset, parsedAmount == preset) {
-                                            amount = preset.toString(); failure = null
+                                    Text(
+                                        amount.ifBlank { "0" }, color = White,
+                                        fontSize = 42.sp, fontWeight = FontWeight.ExtraBold,
+                                        style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
+                                    )
+                                    Spacer(Modifier.width(7.dp))
+                                    Text("₽", color = Muted, fontSize = 18.sp, modifier = Modifier.padding(bottom = 6.dp))
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Ваш баланс", color = Muted, fontSize = 11.sp)
+                                    Text(money(balance), color = if (liveError != null) Color(0xFFFF858D) else Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                                if (liveError != null) Text(liveError, color = Color(0xFFFF858D), fontSize = 11.sp)
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9")).forEach { rowKeys ->
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            rowKeys.forEach { key ->
+                                                Box(
+                                                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(13.dp))
+                                                        .background(Color(0xFF292930))
+                                                        .clickable { amount = (amount + key).take(9); failure = null },
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(key, color = White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                                                }
+                                            }
                                         }
                                     }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf("000", "0").forEach { key ->
+                                            Box(
+                                                Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(13.dp))
+                                                    .background(Color(0xFF292930))
+                                                    .clickable { amount = (amount + key).take(9); failure = null },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(key, color = White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                        Box(
+                                            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(13.dp))
+                                                .background(Color(0xFF292930))
+                                                .clickable { if (amount.isNotEmpty()) amount = amount.dropLast(1); failure = null },
+                                            contentAlignment = Alignment.Center
+                                        ) { Icon(Icons.Default.Backspace, "Удалить", tint = White) }
+                                    }
                                 }
-                                OutlinedTextField(
-                                    value = amount,
-                                    onValueChange = { amount = it.filter(Char::isDigit).take(9); failure = null },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Введите сумму") },
-                                    leadingIcon = { Text("₽", color = Purple, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
-                                    singleLine = true, shape = RoundedCornerShape(18.dp), colors = neonFieldColors()
-                                )
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Доступно", color = Muted, fontSize = 12.sp)
-                                    Text("$balance ₽", color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                                Text(
-                                    liveError ?: if (amount.isBlank()) "Укажи сумму для расчёта остатка."
-                                    else "После операции останется: ${(balance - parsedAmount).coerceAtLeast(0)} ₽",
-                                    color = if (liveError != null) Color(0xFFFF858D) else Green,
-                                    fontSize = 12.sp, minLines = 1
-                                )
-                                if (failure != null) Text(failure!!, color = Color(0xFFFF858D), fontSize = 12.sp)
+                                if (failure != null) Text(failure!!, color = Color(0xFFFF858D), fontSize = 11.sp)
                             }
                         }
                     }
@@ -342,17 +380,16 @@ internal fun MoneyDialog(
                                 }
                             },
                             enabled = canSend,
-                            modifier = Modifier.fillMaxWidth().height(58.dp)
-                                .shadow(if (canSend) 16.dp else 0.dp, RoundedCornerShape(18.dp), ambientColor = Purple),
-                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth().height(58.dp),
+                            shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Purple, disabledContainerColor = Panel,
-                                contentColor = Color.White, disabledContentColor = Muted
+                                containerColor = Color.White, disabledContainerColor = Panel,
+                                contentColor = Color(0xFF111116), disabledContentColor = Muted
                             )
                         ) {
                             Text(
                                 if (parsedAmount > 0) "$action · $parsedAmount ₽  →" else "$action  →",
-                                fontSize = 17.sp, fontWeight = FontWeight.Bold
+                                fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111116)
                             )
                         }
                     }
