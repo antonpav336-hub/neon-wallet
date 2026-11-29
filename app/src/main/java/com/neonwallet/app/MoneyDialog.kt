@@ -139,9 +139,8 @@ internal fun MoneyDialog(
     val canSend = stage == "editing" && flowStep == "editing" && amount.isNotBlank() && liveError == null
 
     LaunchedEffect(transfer, initialRecipient) {
-        if (transfer && initialRecipient.isBlank()) {
-            if (contactsPermissionGranted) contactList = readPhoneContacts(context)
-            else contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
+        if (transfer && initialRecipient.isBlank() && contactsPermissionGranted) {
+            contactList = readPhoneContacts(context)
         }
     }
 
