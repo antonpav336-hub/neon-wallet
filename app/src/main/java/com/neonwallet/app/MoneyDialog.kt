@@ -80,6 +80,11 @@ internal fun MoneyDialog(
     onBegin: () -> Boolean,
     onFinish: () -> Unit,
     initialRecipient: String = "",
+    walletUsers: List<WalletUser> = emptyList(),
+    walletUsersHasMore: Boolean = false,
+    walletUsersLoading: Boolean = false,
+    walletUsersError: String? = null,
+    onLoadMoreWalletUsers: () -> Unit = {},
     onConfirm: suspend (Long, String, String) -> String?
 ) {
     val context = LocalContext.current
@@ -88,6 +93,7 @@ internal fun MoneyDialog(
     var bank by remember { mutableStateOf(if (kind == "transfer" && initialRecipient.isBlank()) "" else "NEON") }
     var flowStep by remember { mutableStateOf(if (kind == "transfer" && initialRecipient.isBlank()) "contacts" else if (kind == "transfer") "bank" else "editing") }
     var contactName by remember { mutableStateOf("") }
+    var selectedWalletUser by remember { mutableStateOf<WalletUser?>(null) }
     var contactPhone by remember { mutableStateOf("") }
     var contactQuery by remember { mutableStateOf("") }
     var contactsPermissionGranted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) }
@@ -194,7 +200,7 @@ internal fun MoneyDialog(
                     when (current) {
                         "processing" -> ProcessingContent()
                         "success" -> ReceiptContent(
-                            kind, parsedAmount, recipient, bank, receiptTime, receiptId,
+                            kind, parsedAmount, contactName.ifBlank { recipient }, bank, receiptTime, receiptId,
                             onCopy = { clipboard.setText(AnnotatedString(receiptId)) },
                             onShare = {
                                 val receipt = "NEON WALLET\nОперация: $action\nСумма: $parsedAmount ₽\nПолучатель: $recipient\nБанк: $bank\nСообщение: ${message.ifBlank { "—" }}\nВремя: $receiptTime\nID: $receiptId"
@@ -208,11 +214,26 @@ internal fun MoneyDialog(
                         "error" -> ErrorContent(failure ?: "Проверь данные операции.")
                         "contacts" -> RecipientPickerScreen(
                             contacts = contactList,
+                            walletUsers = walletUsers,
+                            walletUsersHasMore = walletUsersHasMore,
+                            walletUsersLoading = walletUsersLoading,
+                            walletUsersError = walletUsersError,
+                            onLoadMoreWalletUsers = onLoadMoreWalletUsers,
                             query = contactQuery,
                             onQueryChange = { contactQuery = it },
                             permissionGranted = contactsPermissionGranted,
                             onRequestPermission = { contactsPermission.launch(android.Manifest.permission.READ_CONTACTS) },
+                            onSelectWalletUser = { walletUser ->
+                                selectedWalletUser = walletUser
+                                contactName = walletUser.username
+                                contactPhone = ""
+                                recipient = walletUser.accountId
+                                bank = "NEON"
+                                failure = null
+                                flowStep = "editing"
+                            },
                             onSelect = { name, phone ->
+                                selectedWalletUser = null
                                 contactName = name
                                 contactPhone = phone
                                 recipient = name
@@ -238,22 +259,37 @@ internal fun MoneyDialog(
                                     name = contactName.ifBlank { recipient.ifBlank { "Получатель" } },
                                     phone = contactPhone,
                                     bank = bank,
-                                    onEditRecipient = { flowStep = "contacts" },
+                                    onEditRecipient = { selectedWalletUser = null; flowStep = "contacts" },
                                     onEditBank = { flowStep = "bank" }
                                 )
-                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Text("NEON ID получателя", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                    OutlinedTextField(
-                                        value = recipient,
-                                        onValueChange = { recipient = it.filter(Char::isDigit).take(12); failure = null },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("9-значный ID аккаунта") },
-                                        placeholder = { Text("Например, 123456789") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(16.dp),
-                                        colors = neonFieldColors()
-                                    )
-                                    Text("Перевод выполняется внутри NEON WALLET по ID аккаунта, не по номеру телефона или карте.", color = Muted, fontSize = 11.sp)
+                                if (selectedWalletUser != null) {
+                                    Column(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                                            .background(Panel).padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text("ПОЛУЧАТЕЛЬ NEON", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                        Text(selectedWalletUser!!.username, color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                        Text("Аккаунт найден в NEON · ID подтверждён", color = Muted, fontSize = 11.sp)
+                                        TextButton(onClick = { flowStep = "contacts" }) {
+                                            Text("Изменить получателя", color = Purple)
+                                        }
+                                    }
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Text("NEON ID получателя", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                        OutlinedTextField(
+                                            value = recipient,
+                                            onValueChange = { recipient = it.filter(Char::isDigit).take(12); failure = null },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            label = { Text("9-значный ID аккаунта") },
+                                            placeholder = { Text("Например, 123456789") },
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(16.dp),
+                                            colors = neonFieldColors()
+                                        )
+                                        Text("Перевод выполняется внутри NEON WALLET по ID аккаунта, не по номеру телефона или карте.", color = Muted, fontSize = 11.sp)
+                                    }
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text("Сообщение получателю", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -416,13 +452,24 @@ internal fun MoneyDialog(
 @Composable
 private fun RecipientPickerScreen(
     contacts: List<Pair<String, String>>,
+    walletUsers: List<WalletUser>,
+    walletUsersHasMore: Boolean,
+    walletUsersLoading: Boolean,
+    walletUsersError: String?,
+    onLoadMoreWalletUsers: () -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
     permissionGranted: Boolean,
     onRequestPermission: () -> Unit,
+    onSelectWalletUser: (WalletUser) -> Unit,
     onSelect: (String, String) -> Unit
 ) {
-    val filtered = remember(contacts, query) {
+    val filteredUsers = remember(walletUsers, query) {
+        if (query.isBlank()) walletUsers else walletUsers.filter {
+            it.username.contains(query.trim(), ignoreCase = true) || it.accountId.contains(query.filter(Char::isDigit))
+        }
+    }
+    val filteredContacts = remember(contacts, query) {
         val digitsQuery = query.filter(Char::isDigit)
         if (query.isBlank()) contacts else contacts.filter {
             it.first.contains(query.trim(), ignoreCase = true) ||
@@ -434,11 +481,11 @@ private fun RecipientPickerScreen(
             Text("ШАГ 01 · ПОЛУЧАТЕЛЬ", color = Purple, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             Text("Кому отправим?", color = White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Найди человека по имени или номеру телефона", color = Muted, fontSize = 14.sp,
+            Text("Выбери пользователя NEON или контакт из телефона", color = Muted, fontSize = 14.sp,
                 modifier = Modifier.padding(top = 7.dp, bottom = 22.dp))
             OutlinedTextField(
                 value = query, onValueChange = onQueryChange, modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Имя или номер телефона") },
+                placeholder = { Text("Поиск по имени или никнейму") },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = Purple) },
                 trailingIcon = { if (query.isNotBlank()) IconButton(onClick = { onQueryChange("") }) {
                     Icon(Icons.Default.Close, null, tint = Muted)
@@ -446,22 +493,69 @@ private fun RecipientPickerScreen(
                 singleLine = true, shape = RoundedCornerShape(18.dp), colors = neonFieldColors()
             )
             Spacer(Modifier.height(22.dp))
-            Text(if (query.isBlank()) "Контакты" else "Результаты поиска", color = White,
-                fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Пользователи NEON", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text(walletUsers.size.toString(), color = Muted, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            if (filteredUsers.isEmpty()) {
+                Text(
+                    when {
+                        walletUsersLoading -> "Загружаем пользователей…"
+                        walletUsersError != null -> walletUsersError
+                        query.isNotBlank() -> "Пользователь не найден"
+                        else -> "Пока нет других пользователей NEON"
+                    },
+                    color = Muted, fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).padding(16.dp)
+                )
+            } else {
+                filteredUsers.forEachIndexed { index, item ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+                            .background(if (index % 2 == 0) Panel else Color.Transparent)
+                            .clickable { onSelectWalletUser(item) }
+                            .padding(horizontal = 13.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(46.dp).clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(Purple.copy(alpha = .45f), Color(0xFF51445F)))),
+                            contentAlignment = Alignment.Center) {
+                            Text(item.username.firstOrNull()?.uppercase() ?: "N", color = White,
+                                fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(item.username, color = White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Пользователь NEON", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+                        }
+                        Icon(Icons.Default.ChevronRight, null, tint = Purple)
+                    }
+                    if (index != filteredUsers.lastIndex) Spacer(Modifier.height(5.dp))
+                }
+            }
+            if (walletUsersHasMore) {
+                TextButton(onClick = onLoadMoreWalletUsers, enabled = !walletUsersLoading,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Text(if (walletUsersLoading) "Загрузка…" else "Показать ещё пользователей", color = Purple)
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            Text("Контакты телефона", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             if (!permissionGranted) {
                 EmptyRecipientState("Нужен доступ к контактам",
                     "Разреши доступ, чтобы выбрать получателя из телефонной книги.",
                     "Разрешить доступ", onRequestPermission)
-            } else if (filtered.isEmpty()) {
-                EmptyRecipientState(
-                    if (contacts.isEmpty()) "Контактов пока нет" else "Ничего не найдено",
-                    if (contacts.isEmpty()) "В телефонной книге не найдено контактов с номерами." else "Проверь имя или номер и попробуй ещё раз.",
-                    if (contacts.isEmpty()) "Обновить контакты" else "Очистить поиск",
-                    { if (contacts.isEmpty()) onRequestPermission() else onQueryChange("") }
+            } else if (filteredContacts.isEmpty()) {
+                Text(
+                    if (contacts.isEmpty()) "В телефонной книге не найдено контактов с номерами." else "Контактов по этому запросу не найдено.",
+                    color = Muted, fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).padding(16.dp)
                 )
             } else {
-                filtered.forEachIndexed { index, item ->
+                filteredContacts.forEachIndexed { index, item ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
                             .background(if (index % 2 == 0) Panel else Color.Transparent)
@@ -482,11 +576,11 @@ private fun RecipientPickerScreen(
                         }
                         Icon(Icons.Default.ChevronRight, null, tint = Purple)
                     }
-                    if (index != filtered.lastIndex) Spacer(Modifier.height(5.dp))
+                    if (index != filteredContacts.lastIndex) Spacer(Modifier.height(5.dp))
                 }
             }
         }
-        Text("Контакты используются только для выбора получателя на этом устройстве.",
+        Text("Для перевода другому пользователю NEON номер телефона и ID вводить не нужно.",
             color = Muted.copy(alpha = .7f), fontSize = 10.sp,
             modifier = Modifier.navigationBarsPadding().padding(bottom = 14.dp, top = 6.dp))
     }
