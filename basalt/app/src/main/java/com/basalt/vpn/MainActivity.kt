@@ -3,30 +3,28 @@ package com.basalt.vpn
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(11, 15, 18)
-    private val panel = Color.rgb(23, 30, 35)
-    private val panel2 = Color.rgb(29, 38, 44)
-    private val white = Color.rgb(237, 243, 246)
-    private val muted = Color.rgb(143, 159, 168)
-    private val accent = Color.rgb(166, 196, 211)
-    private var selectedServer = "Германия · Frankfurt"
-    private var page = "home"
-    private lateinit var root: LinearLayout
+    private val bg = Color.rgb(10, 14, 17)
+    private val panel = Color.rgb(20, 27, 32)
+    private val panelRaised = Color.rgb(27, 36, 42)
+    private val line = Color.rgb(48, 62, 70)
+    private val white = Color.rgb(235, 242, 245)
+    private val muted = Color.rgb(139, 157, 167)
+    private val accent = Color.rgb(164, 196, 211)
+    private var selectedServer = "Польша · Warsaw"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,130 +33,178 @@ class MainActivity : Activity() {
         showHome()
     }
 
-    private fun shell(title: String, subtitle: String): LinearLayout {
-        root = LinearLayout(this).apply {
+    private fun shell(): LinearLayout {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            setPadding(dp(22), dp(26), dp(22), dp(16))
+            setPadding(dp(22), dp(20), dp(22), dp(10))
         }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        header.addView(label("◈  BASALT", 25f, white, true))
-        header.addView(label("PRIVATE NETWORK  •  ANDROID", 9f, muted, false).apply {
-            letterSpacing = .18f
-            setPadding(0, dp(5), 0, dp(24))
+        root.addView(label("◈  BASALT", 24f, white, true))
+        root.addView(label("Private network  ·  Android", 11f, muted, false).apply {
+            setPadding(0, dp(3), 0, dp(15))
         })
-        if (title.isNotEmpty()) {
-            header.addView(label(title, 23f, white, true))
-            header.addView(label(subtitle, 12f, muted, false).apply {
-                setPadding(0, dp(5), 0, dp(18))
-            })
-        }
-        root.addView(header)
         return root
     }
 
     private fun showHome() {
-        page = "home"
-        val layout = shell("", "")
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(label("ТВОЁ СОЕДИНЕНИЕ", 10f, muted, true).apply {
-            letterSpacing = .16f
-            setPadding(0, dp(10), 0, dp(12))
-        })
-        val hero = card(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(18), dp(28), dp(18), dp(26))
-            addView(label("◉", 62f, accent, false).apply { gravity = Gravity.CENTER })
-            addView(label("НЕ ПОДКЛЮЧЕНО", 14f, white, true).apply {
-                gravity = Gravity.CENTER
-                letterSpacing = .12f
-                setPadding(0, dp(12), 0, dp(7))
-            })
-            addView(label("Добавь сервер, чтобы включить защиту", 12f, muted, false).apply {
-                gravity = Gravity.CENTER
-            })
-        })
-        content.addView(hero)
-        val connect = button("ПОДКЛЮЧИТЬСЯ", true)
-        connect.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("BASALT ещё не настроен")
-                .setMessage("Это тестовая версия интерфейса. VPN-движок и сервер пока не подключены, поэтому реальное соединение не запускается.")
-                .setPositiveButton("Понятно", null)
-                .show()
-        }
-        content.addView(connect, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(16) })
+        val layout = shell()
 
-        content.addView(label("ТЕКУЩИЙ СЕРВЕР", 10f, muted, true).apply {
-            letterSpacing = .15f
-            setPadding(0, dp(26), 0, dp(10))
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("Подключение", 20f, white, true), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(pill("PREVIEW", accent))
+        }
+        layout.addView(top)
+        layout.addView(label("Твой защищённый маршрут", 12f, muted, false).apply {
+            setPadding(0, dp(4), 0, dp(14))
         })
-        content.addView(serverTile(selectedServer, "Выбран · VPN пока не активен") {
-            showServers()
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = bordered(panel, 22, line)
+        }
+
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val ring = TextView(this).apply {
+            text = "◉"
+            textSize = 39f
+            gravity = Gravity.CENTER
+            setTextColor(accent)
+            background = bordered(panelRaised, 100, Color.rgb(76, 105, 119))
+        }
+        statusRow.addView(ring, LinearLayout.LayoutParams(dp(72), dp(72)))
+        val statusText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), 0, 0, 0)
+            addView(label("Не подключено", 17f, white, true))
+            addView(label("Локация выбрана · туннель не активен", 11f, muted, false).apply {
+                setPadding(0, dp(5), 0, 0)
+            })
+        }
+        statusRow.addView(statusText, LinearLayout.LayoutParams(0, -2, 1f))
+        hero.addView(statusRow)
+
+        val hairline = View(this).apply { setBackgroundColor(line) }
+        hero.addView(hairline, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(15)
+            bottomMargin = dp(13)
         })
-        content.addView(label("БЫСТРЫЙ ОБЗОР", 10f, muted, true).apply {
-            letterSpacing = .15f
-            setPadding(0, dp(24), 0, dp(10))
+
+        val routeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val routeInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        routeInfo.addView(label("Текущая локация", 10f, muted, false))
+        routeInfo.addView(label(selectedServer, 14f, white, true).apply {
+            setPadding(0, dp(3), 0, 0)
         })
-        val metrics = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        metrics.addView(metric("ЗАДЕРЖКА", "—", "мс"), LinearLayout.LayoutParams(0, dp(92), 1f))
-        metrics.addView(space(10), LinearLayout.LayoutParams(dp(10), 1))
-        metrics.addView(metric("СКОРОСТЬ", "—", "Мбит/с"), LinearLayout.LayoutParams(0, dp(92), 1f))
-        content.addView(metrics)
-        scroll.addView(content)
-        layout.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        routeRow.addView(routeInfo, LinearLayout.LayoutParams(0, -2, 1f))
+        routeRow.addView(label("Изменить  ›", 11f, accent, true).apply {
+            setOnClickListener { showServers() }
+        })
+        hero.addView(routeRow)
+
+        layout.addView(hero, LinearLayout.LayoutParams(-1, -2))
+
+        val connect = Button(this).apply {
+            text = "Подключить"
+            isAllCaps = false
+            textSize = 15f
+            letterSpacing = .01f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(Color.rgb(10, 17, 21))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(181, 207, 219), Color.rgb(139, 174, 190))
+            ).apply { cornerRadius = dp(16).toFloat() }
+            elevation = dp(3).toFloat()
+            stateListAnimator = null
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("BASALT · Preview")
+                    .setMessage("Интерфейс готов к тестированию, но VPN-движок и реальные серверные адреса ещё не подключены. Поэтому соединение пока не запускается.")
+                    .setPositiveButton("Понятно", null)
+                    .show()
+            }
+        }
+        layout.addView(connect, LinearLayout.LayoutParams(-1, dp(52)).apply {
+            topMargin = dp(13)
+        })
+
+        layout.addView(label("Состояние сети", 16f, white, true).apply {
+            setPadding(0, dp(20), 0, dp(10))
+        })
+
+        val metrics = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        metrics.addView(metric("Пинг до сервера", "—", "endpoint не задан"), LinearLayout.LayoutParams(0, dp(82), 1f))
+        metrics.addView(View(this), LinearLayout.LayoutParams(dp(9), 1))
+        metrics.addView(metric("Режим", "Preview", "VPN ещё не активен"), LinearLayout.LayoutParams(0, dp(82), 1f))
+        layout.addView(metrics)
+
+        layout.addView(label("Сервер выбран · подключение ожидает настройки инфраструктуры", 10f, muted, false).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(4))
+        }, LinearLayout.LayoutParams(-1, 0, 1f))
+
         layout.addView(bottomNav("home"))
         setContentView(layout)
     }
 
     private fun showServers() {
-        page = "servers"
-        val layout = shell("Серверы", "Выбери расположение для будущего подключения")
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(label("ЕВРОПА", 10f, muted, true).apply {
-            letterSpacing = .15f
-            setPadding(0, dp(10), 0, dp(12))
+        val layout = shell()
+        layout.addView(label("Серверы", 22f, white, true))
+        layout.addView(label("Выбери расположение", 12f, muted, false).apply {
+            setPadding(0, dp(4), 0, dp(18))
         })
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         listOf(
-            "Германия · Frankfurt" to "DE  ·  Рекомендуемый",
-            "Нидерланды · Amsterdam" to "NL  ·  Резервный",
-            "Финляндия · Helsinki" to "FI  ·  Резервный",
-            "Польша · Warsaw" to "PL  ·  Резервный"
+            "Германия · Frankfurt" to "DE  ·  Региональный узел",
+            "Нидерланды · Amsterdam" to "NL  ·  Региональный узел",
+            "Финляндия · Helsinki" to "FI  ·  Региональный узел",
+            "Польша · Warsaw" to "PL  ·  Выбранная локация"
         ).forEach { (name, detail) ->
             content.addView(serverTile(name, detail) {
                 selectedServer = name
-                Toast.makeText(this, "Выбран сервер: $name", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Выбрано: $name", Toast.LENGTH_SHORT).show()
                 showServers()
-            }, LinearLayout.LayoutParams(-1, dp(74)).apply { bottomMargin = dp(9) })
+            }, LinearLayout.LayoutParams(-1, dp(70)).apply { bottomMargin = dp(9) })
         }
-        content.addView(label("Серверы показаны как демонстрационные варианты. Они пока не подключены к инфраструктуре BASALT.", 11f, muted, false).apply {
-            setPadding(2, dp(12), 2, 0)
-        })
         layout.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        layout.addView(label("Демонстрационные локации · реальные VPN-серверы ещё не подключены", 10f, muted, false).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(8))
+        })
         layout.addView(bottomNav("servers"))
         setContentView(layout)
     }
 
     private fun showSettings() {
-        page = "settings"
-        val layout = shell("Настройки", "Управление приложением BASALT")
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(settingRow("Автоподключение", "После запуска приложения"))
-        content.addView(settingRow("Автовосстановление", "Переподключение при обрыве"))
-        content.addView(settingRow("Защита от утечек", "Kill switch · требует VPN-движок"))
-        content.addView(settingRow("Протокол", "Будет доступен после настройки сервера"))
-        content.addView(button("ПРОВЕРИТЬ СЕТЬ", false).apply {
-            setOnClickListener { showDiagnostics() }
-        }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(18) })
-        content.addView(label("BASALT 0.1.0 · TEST BUILD", 10f, muted, false).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(24), 0, 0)
+        val layout = shell()
+        layout.addView(label("Настройки", 22f, white, true))
+        layout.addView(label("Управление BASALT", 12f, muted, false).apply {
+            setPadding(0, dp(4), 0, dp(18))
         })
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(settingRow("Автоподключение", "Запуск соединения при открытии"))
+        content.addView(settingRow("Автовосстановление", "Переподключение после обрыва"))
+        content.addView(settingRow("Защита от утечек", "Kill switch · появится с VPN-движком"))
+        content.addView(settingRow("Протокол", "Будет доступен после настройки сервера"))
+        content.addView(actionButton("Проверить сеть", false).apply {
+            setOnClickListener { showDiagnostics() }
+        }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(12) })
         layout.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        layout.addView(label("BASALT 0.2.0 · TEST BUILD", 10f, muted, false).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, dp(10))
+        })
         layout.addView(bottomNav("settings"))
         setContentView(layout)
     }
@@ -177,7 +223,7 @@ class MainActivity : Activity() {
         }
         AlertDialog.Builder(this)
             .setTitle("Диагностика сети")
-            .setMessage("Тип сети: $type\nДоступ к интернету: ${if (internet) "обнаружен" else "не обнаружен"}\nПроверка Android: ${if (validated) "пройдена" else "не пройдена"}\nVPN BASALT: не настроен")
+            .setMessage("Тип сети: $type\nДоступ к интернету: \${if (internet) "обнаружен" else "не обнаружен"}\nПроверка Android: \${if (validated) "пройдена" else "не пройдена"}\nVPN BASALT: не настроен")
             .setPositiveButton("Готово", null)
             .show()
     }
@@ -187,11 +233,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = rounded(panel, 16)
+            background = bordered(panel, 15, line)
             setOnClickListener { action() }
         }
-        val flag = label("◈", 20f, accent, true)
-        row.addView(flag, LinearLayout.LayoutParams(dp(34), -2))
+        row.addView(label("◈", 19f, accent, true), LinearLayout.LayoutParams(dp(34), -2))
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(label(name, 13f, white, true))
         texts.addView(label(detail, 10f, muted, false).apply { setPadding(0, dp(4), 0, 0) })
@@ -203,43 +248,57 @@ class MainActivity : Activity() {
     private fun settingRow(title: String, detail: String): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(15), dp(14), dp(15), dp(14))
-            background = rounded(panel, 14)
+            setPadding(dp(15), dp(13), dp(15), dp(13))
+            background = bordered(panel, 14, line)
         }
         row.addView(label(title, 13f, white, true))
         row.addView(label(detail, 10f, muted, false).apply { setPadding(0, dp(5), 0, 0) })
         return row.apply {
-            val lp = LinearLayout.LayoutParams(-1, -2)
-            lp.bottomMargin = dp(9)
-            layoutParams = lp
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
         }
     }
 
-    private fun metric(title: String, value: String, unit: String): View {
+    private fun metric(title: String, value: String, detail: String): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(13), dp(12), dp(13), dp(12))
-            background = rounded(panel, 14)
+            setPadding(dp(13), dp(10), dp(10), dp(10))
+            background = bordered(panel, 15, line)
         }
-        box.addView(label(title, 9f, muted, true))
-        box.addView(label("$value $unit", 20f, white, true).apply { setPadding(0, dp(7), 0, 0) })
+        box.addView(label(title, 10f, muted, false))
+        box.addView(label(value, 18f, white, true).apply {
+            setPadding(0, dp(3), 0, dp(1))
+        })
+        box.addView(label(detail, 9f, muted, false))
         return box
+    }
+
+    private fun pill(text: String, color: Int): View = TextView(this).apply {
+        this.text = text
+        textSize = 9f
+        letterSpacing = .12f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(color)
+        setPadding(dp(10), dp(6), dp(10), dp(6))
+        background = bordered(panelRaised, 30, line)
     }
 
     private fun bottomNav(active: String): View {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(10), 0, dp(4))
+            setPadding(0, dp(7), 0, dp(2))
+            background = bordered(panel, 18, line)
         }
-        listOf("home" to "Главная", "servers" to "Серверы", "settings" to "Настройки").forEach { (id, title) ->
-            val item = TextView(this).apply {
-                text = (if (active == id) "●  " else "○  ") + title
-                textSize = 10f
+        listOf(
+            Triple("home", "⌂", "Главная"),
+            Triple("servers", "◈", "Серверы"),
+            Triple("settings", "⚙", "Настройки")
+        ).forEach { (id, symbol, title) ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setTextColor(if (active == id) accent else muted)
-                setPadding(dp(5), dp(10), dp(5), dp(10))
+                setPadding(0, dp(3), 0, dp(3))
                 setOnClickListener {
                     when (id) {
                         "home" -> showHome()
@@ -248,25 +307,24 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            bar.addView(item, LinearLayout.LayoutParams(0, dp(42), 1f))
+            item.addView(label(symbol, 17f, if (active == id) accent else muted, true).apply {
+                gravity = Gravity.CENTER
+            })
+            item.addView(label(title, 9f, if (active == id) white else muted, active == id).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(2), 0, 0)
+            })
+            bar.addView(item, LinearLayout.LayoutParams(0, dp(43), 1f))
         }
         return bar
     }
 
-    private fun card(child: View): View = LinearLayout(this).apply {
-        background = rounded(panel, 20)
-        addView(child)
-    }
-
-    private fun button(text: String, primary: Boolean): Button = Button(this).apply {
+    private fun actionButton(text: String, primary: Boolean): Button = Button(this).apply {
         this.text = text
         isAllCaps = false
-        textSize = 13f
-        letterSpacing = .08f
-        typeface = Typeface.DEFAULT_BOLD
+        textSize = 14f
         setTextColor(if (primary) bg else white)
-        background = rounded(if (primary) accent else panel2, 15)
-        minHeight = dp(48)
+        background = bordered(if (primary) accent else panelRaised, 15, line)
         stateListAnimator = null
     }
 
@@ -276,13 +334,14 @@ class MainActivity : Activity() {
             textSize = size
             setTextColor(color)
             if (bold) typeface = Typeface.DEFAULT_BOLD
+            fontFeatureSettings = "tnum"
         }
 
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+    private fun bordered(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply {
         setColor(color)
         cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), stroke)
     }
 
-    private fun space(width: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(width), 1) }
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
