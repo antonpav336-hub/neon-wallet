@@ -61,6 +61,12 @@ internal fun History(txs: List<Tx>, onTransactionClick: (Tx) -> Unit = {}) {
             SummaryTile("Поступления", income, Green, Modifier.weight(1f))
             SummaryTile("Расходы", expense, Color(0xFFFF9A9A), Modifier.weight(1f))
         }
+        Text(
+            "Итог за период: ${if (income >= expense) "+" else "−"}${money(kotlin.math.abs(income - expense))}",
+            Modifier.fillMaxWidth().padding(horizontal = 22.dp, top = 8.dp),
+            color = if (income >= expense) Green else Color(0xFFFF9A9A),
+            fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+        )
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)
                 .clip(RoundedCornerShape(24.dp)).background(Panel).padding(17.dp)
