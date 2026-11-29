@@ -221,7 +221,7 @@ internal fun MoneyDialog(
                             onLoadMoreWalletUsers = onLoadMoreWalletUsers,
                             onSearchWalletUsers = onSearchWalletUsers,
                             query = contactQuery,
-                            onQueryChange = { contactQuery = it },
+                            onQueryChange = { contactQuery = it.take(32) },
                             permissionGranted = contactsPermissionGranted,
                             onRequestPermission = { contactsPermission.launch(android.Manifest.permission.READ_CONTACTS) },
                             onSelectWalletUser = { walletUser ->
