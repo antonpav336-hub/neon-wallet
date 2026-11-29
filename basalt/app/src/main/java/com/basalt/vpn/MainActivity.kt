@@ -221,9 +221,11 @@ class MainActivity : Activity() {
             caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "Ethernet"
             else -> "Не определено"
         }
+        val internetStatus = if (internet) "обнаружен" else "не обнаружен"
+        val androidStatus = if (validated) "пройдена" else "не пройдена"
         AlertDialog.Builder(this)
             .setTitle("Диагностика сети")
-            .setMessage("Тип сети: " + type + "\nДоступ к интернету: " + (if (internet) "обнаружен" else "не обнаружен") + "\nПроверка Android: " + (if (validated) "пройдена" else "не пройдена") + "\nVPN BASALT: не настроен")
+            .setMessage("Тип сети: $type\nДоступ к интернету: $internetStatus\nПроверка Android: $androidStatus\nVPN BASALT: не настроен")
             .setPositiveButton("Готово", null)
             .show()
     }
