@@ -305,7 +305,7 @@ private fun WalletMain(onSignOut: () -> Unit) {
                     walletUsersHasMore = walletUsersHasMore,
                     walletUsersLoading = walletUsersLoading,
                     walletUsersError = walletUsersError,
-                    onLoadMoreWalletUsers = { loadWalletUsers() }) { amount, recipient, bank ->
+                    onLoadMoreWalletUsers = { loadWalletUsers(reset = walletUsers.isEmpty()) }) { amount, recipient, bank ->
                     if (kind != "transfer") {
                         serverMessage = when (kind) {
                             "topup" -> "Пополнение появится после подключения безопасного серверного механизма зачисления виртуальных средств."
