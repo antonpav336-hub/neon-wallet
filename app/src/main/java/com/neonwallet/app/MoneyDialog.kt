@@ -466,7 +466,7 @@ private fun RecipientPickerScreen(
 ) {
     val filteredUsers = remember(walletUsers, query) {
         if (query.isBlank()) walletUsers else walletUsers.filter {
-            it.username.contains(query.trim(), ignoreCase = true) || it.accountId.contains(query.filter(Char::isDigit))
+            it.username.contains(query.trim(), ignoreCase = true) || (query.any(Char::isDigit) && it.accountId.contains(query.filter(Char::isDigit)))
         }
     }
     val filteredContacts = remember(contacts, query) {
@@ -539,6 +539,12 @@ private fun RecipientPickerScreen(
                 TextButton(onClick = onLoadMoreWalletUsers, enabled = !walletUsersLoading,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     Text(if (walletUsersLoading) "Загрузка…" else "Показать ещё пользователей", color = Purple)
+                }
+            }
+            if (walletUsersError != null) {
+                TextButton(onClick = onLoadMoreWalletUsers, enabled = !walletUsersLoading,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Text("Повторить загрузку", color = Purple)
                 }
             }
             Spacer(Modifier.height(22.dp))
