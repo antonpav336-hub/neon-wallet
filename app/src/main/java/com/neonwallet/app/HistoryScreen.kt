@@ -63,7 +63,7 @@ internal fun History(txs: List<Tx>, onTransactionClick: (Tx) -> Unit = {}) {
         }
         Text(
             "Итог за период: ${if (income >= expense) "+" else "−"}${money(kotlin.math.abs(income - expense))}",
-            Modifier.fillMaxWidth().padding(horizontal = 22.dp, top = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 22.dp, top = 8.dp, end = 22.dp),
             color = if (income >= expense) Green else Color(0xFFFF9A9A),
             fontSize = 12.sp, fontWeight = FontWeight.SemiBold
         )
