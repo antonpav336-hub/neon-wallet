@@ -202,7 +202,7 @@ internal fun MoneyDialog(
                             kind, parsedAmount, contactName.ifBlank { recipient }, bank, receiptTime, receiptId,
                             onCopy = { clipboard.setText(AnnotatedString(receiptId)) },
                             onShare = {
-                                val receipt = "NEON WALLET\nОперация: $action\nСумма: $parsedAmount ₽\nПолучатель: $recipient\nБанк: $bank\nСообщение: ${message.ifBlank { "—" }}\nВремя: $receiptTime\nID: $receiptId"
+                                val receipt = "NEON WALLET\nОперация: $action\nСумма: $parsedAmount ₽\nПолучатель: ${contactName.ifBlank { recipient }}\nБанк: $bank\nСообщение: ${message.ifBlank { "—" }}\nВремя: $receiptTime\nID: $receiptId"
                                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
                                     putExtra(Intent.EXTRA_TEXT, receipt)
