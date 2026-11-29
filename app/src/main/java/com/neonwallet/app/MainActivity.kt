@@ -118,6 +118,11 @@ private fun WalletMain(onSignOut: () -> Unit) {
         dialog = if (granted) "qr" else "camera_permission"
     }
     var txs by remember(accountKey) { mutableStateOf(emptyList<Tx>()) }
+    var walletUsers by remember(accountKey) { mutableStateOf(emptyList<WalletUser>()) }
+    var walletUsersHasMore by remember(accountKey) { mutableStateOf(false) }
+    var walletUsersLoading by remember { mutableStateOf(false) }
+    var walletUsersOffset by remember(accountKey) { mutableIntStateOf(0) }
+    var walletUsersError by remember { mutableStateOf<String?>(null) }
     var serverMessage by remember { mutableStateOf<String?>(null) }
     var cardFrozen by remember(accountKey) { mutableStateOf(prefs.getBoolean("card_frozen", false)) }
     var cardLimit by remember(accountKey) { mutableLongStateOf(prefs.getLong("card_limit", 50000L)) }
@@ -127,6 +132,34 @@ private fun WalletMain(onSignOut: () -> Unit) {
     var selectedCasinoRequest by remember { mutableStateOf<JSONObject?>(null) }
     var casinoApprovalPin by remember { mutableStateOf("") }
     var casinoApprovalError by remember { mutableStateOf("") }
+    fun loadWalletUsers(reset: Boolean = false) {
+        if (walletUsersLoading || (!reset && !walletUsersHasMore)) return
+        walletUsersLoading = true
+        val offset = if (reset) 0 else walletUsersOffset
+        scope.launch {
+            try {
+                val data = withContext(Dispatchers.IO) { WalletApi.users(token, limit = 100, offset = offset) }
+                val array = data.optJSONArray("items") ?: JSONArray()
+                val page = (0 until array.length()).map { index ->
+                    val item = array.getJSONObject(index)
+                    WalletUser(item.optString("account_id"), item.optString("username"))
+                }.filter { it.accountId.isNotBlank() && it.username.isNotBlank() }
+                walletUsers = if (reset) page else (walletUsers + page).distinctBy { it.accountId }
+                walletUsersOffset = offset + page.size
+                walletUsersHasMore = data.optBoolean("has_more", false)
+                walletUsersError = null
+            } catch (e: Exception) {
+                walletUsersError = e.message ?: "Не удалось загрузить пользователей NEON."
+            } finally {
+                walletUsersLoading = false
+            }
+        }
+    }
+
+    LaunchedEffect(token) {
+        loadWalletUsers(reset = true)
+    }
+
     suspend fun refreshServerData() {
         val data = withContext(Dispatchers.IO) {
             Triple(WalletApi.wallet(token), WalletApi.transactions(token), WalletApi.settings(token))
@@ -143,7 +176,11 @@ private fun WalletMain(onSignOut: () -> Unit) {
             val instant = try { java.time.Instant.parse(item.optString("created_at")) } catch (_: Exception) { java.time.Instant.now() }
             val timestamp = instant.toEpochMilli()
             val date = java.text.SimpleDateFormat("dd MMM · HH:mm", Locale("ru")).format(java.util.Date(timestamp))
-            val otherParty = if (incoming) item.optString("sender_account_id") else item.optString("recipient_account_id")
+            val otherParty = if (incoming) {
+                item.optString("sender_username").ifBlank { item.optString("sender_account_id") }
+            } else {
+                item.optString("recipient_username").ifBlank { item.optString("recipient_account_id") }
+            }
             Tx(
                 item.optString("description", "Операция NEON"), date,
                 if (incoming) rawAmount else -rawAmount, incoming,
@@ -263,7 +300,12 @@ private fun WalletMain(onSignOut: () -> Unit) {
                     )
                     else -> MoneyDialog(kind, balance, cardFrozen, cardLimit, onClose = { if (!isSubmitting) { dialog = null; qrRecipient = "" } },
                     onBegin = { if (canStartOperation(isSubmitting)) { isSubmitting = true; true } else false },
-                    onFinish = { isSubmitting = false }, initialRecipient = qrRecipient) { amount, recipient, bank ->
+                    onFinish = { isSubmitting = false }, initialRecipient = qrRecipient,
+                    walletUsers = walletUsers,
+                    walletUsersHasMore = walletUsersHasMore,
+                    walletUsersLoading = walletUsersLoading,
+                    walletUsersError = walletUsersError,
+                    onLoadMoreWalletUsers = { loadWalletUsers() }) { amount, recipient, bank ->
                     if (kind != "transfer") {
                         serverMessage = when (kind) {
                             "topup" -> "Пополнение появится после подключения безопасного серверного механизма зачисления виртуальных средств."
@@ -406,10 +448,21 @@ private fun WalletMain(onSignOut: () -> Unit) {
                         }
                     },
                     confirmButton = { TextButton(onClick = { selectedReceipt = null }) { Text("Готово", color = Purple) } },
-                    dismissButton = { TextButton(onClick = {
-                        val receipt = "NEON WALLET\n${tx.title}\nСумма: ${money(tx.amount)}\nПолучатель: ${tx.recipient}\nБанк: ${tx.bank}\nДата: ${tx.date}\nID: ${tx.operationId}"
-                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, receipt) }, "Поделиться чеком"))
-                    }) { Text("Поделиться", color = Muted) } }
+                    dismissButton = {
+                        Row {
+                            TextButton(onClick = {
+                                if (tx.operationId.isNotBlank()) {
+                                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("NEON ID операции", tx.operationId))
+                                    android.widget.Toast.makeText(context, "ID операции скопирован", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }) { Text("Копировать ID", color = Muted) }
+                            TextButton(onClick = {
+                                val receipt = "NEON WALLET\n${tx.title}\nСумма: ${money(tx.amount)}\nПолучатель: ${tx.recipient}\nБанк: ${tx.bank}\nДата: ${tx.date}\nСтатус: ${tx.status}\nID: ${tx.operationId}"
+                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, receipt) }, "Поделиться чеком"))
+                            }) { Text("Поделиться", color = Purple) }
+                        }
+                    }
                 )
             }
         }
