@@ -15,3 +15,4 @@ The workflow builds a debug APK with Gradle 8.9 and uploads it as `BASALT-debug-
 
 ## Important
 This build is a visual and interaction prototype, not a functioning VPN. The connect action explains that the backend is not configured. Demo server locations do not represent live VPN endpoints.
+
