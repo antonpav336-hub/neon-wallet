@@ -149,7 +149,7 @@ internal fun MoneyDialog(
         if (stage == "success" || stage == "error") { onClose(); return }
         if (transfer) {
             when (flowStep) {
-                "editing" -> flowStep = "bank"
+                "editing" -> flowStep = if (selectedWalletUser != null) "contacts" else "bank"
                 "bank" -> flowStep = "contacts"
                 else -> onClose()
             }
