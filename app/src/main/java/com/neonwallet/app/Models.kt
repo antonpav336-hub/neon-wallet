@@ -51,6 +51,8 @@ internal data class Tx(
 )
 internal enum class Tab { HOME, PAYMENTS, CARDS, HISTORY, PROFILE }
 
+internal data class WalletUser(val accountId: String, val username: String)
+
 internal fun money(value: Long): String = NumberFormat.getNumberInstance(Locale("ru", "RU")).format(kotlin.math.abs(value)) + " ₽"
 
 internal fun loadTransactions(prefs: android.content.SharedPreferences): List<Tx> {
