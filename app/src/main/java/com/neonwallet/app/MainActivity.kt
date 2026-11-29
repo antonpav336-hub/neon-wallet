@@ -122,6 +122,7 @@ private fun WalletMain(onSignOut: () -> Unit) {
     var walletUsersHasMore by remember(accountKey) { mutableStateOf(false) }
     var walletUsersLoading by remember { mutableStateOf(false) }
     var walletUsersOffset by remember(accountKey) { mutableIntStateOf(0) }
+    var walletUsersQuery by remember(accountKey) { mutableStateOf("") }
     var walletUsersError by remember { mutableStateOf<String?>(null) }
     var serverMessage by remember { mutableStateOf<String?>(null) }
     var cardFrozen by remember(accountKey) { mutableStateOf(prefs.getBoolean("card_frozen", false)) }
@@ -132,13 +133,21 @@ private fun WalletMain(onSignOut: () -> Unit) {
     var selectedCasinoRequest by remember { mutableStateOf<JSONObject?>(null) }
     var casinoApprovalPin by remember { mutableStateOf("") }
     var casinoApprovalError by remember { mutableStateOf("") }
-    fun loadWalletUsers(reset: Boolean = false) {
+    fun loadWalletUsers(reset: Boolean = false, query: String = walletUsersQuery) {
         if (walletUsersLoading || (!reset && !walletUsersHasMore)) return
         walletUsersLoading = true
         val offset = if (reset) 0 else walletUsersOffset
+        val requestQuery = if (reset) query.trim() else walletUsersQuery
+        if (reset) {
+            walletUsersQuery = requestQuery
+            walletUsers = emptyList()
+            walletUsersOffset = 0
+            walletUsersHasMore = false
+            walletUsersError = null
+        }
         scope.launch {
             try {
-                val data = withContext(Dispatchers.IO) { WalletApi.users(token, limit = 100, offset = offset) }
+                val data = withContext(Dispatchers.IO) { WalletApi.users(token, limit = 100, offset = offset, query = requestQuery) }
                 val array = data.optJSONArray("items") ?: JSONArray()
                 val page = (0 until array.length()).map { index ->
                     val item = array.getJSONObject(index)
@@ -305,7 +314,8 @@ private fun WalletMain(onSignOut: () -> Unit) {
                     walletUsersHasMore = walletUsersHasMore,
                     walletUsersLoading = walletUsersLoading,
                     walletUsersError = walletUsersError,
-                    onLoadMoreWalletUsers = { loadWalletUsers(reset = walletUsers.isEmpty()) }) { amount, recipient, bank ->
+                    onLoadMoreWalletUsers = { loadWalletUsers(reset = walletUsers.isEmpty(), query = walletUsersQuery) },
+                    onSearchWalletUsers = { query -> loadWalletUsers(reset = true, query = query) }) { amount, recipient, bank ->
                     if (kind != "transfer") {
                         serverMessage = when (kind) {
                             "topup" -> "Пополнение появится после подключения безопасного серверного механизма зачисления виртуальных средств."
