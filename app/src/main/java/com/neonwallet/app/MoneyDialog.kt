@@ -85,6 +85,7 @@ internal fun MoneyDialog(
     walletUsersLoading: Boolean = false,
     walletUsersError: String? = null,
     onLoadMoreWalletUsers: () -> Unit = {},
+    onSearchWalletUsers: (String) -> Unit = {},
     onConfirm: suspend (Long, String, String) -> String?
 ) {
     val context = LocalContext.current
@@ -218,6 +219,7 @@ internal fun MoneyDialog(
                             walletUsersLoading = walletUsersLoading,
                             walletUsersError = walletUsersError,
                             onLoadMoreWalletUsers = onLoadMoreWalletUsers,
+                            onSearchWalletUsers = onSearchWalletUsers,
                             query = contactQuery,
                             onQueryChange = { contactQuery = it },
                             permissionGranted = contactsPermissionGranted,
@@ -456,6 +458,7 @@ private fun RecipientPickerScreen(
     walletUsersLoading: Boolean,
     walletUsersError: String?,
     onLoadMoreWalletUsers: () -> Unit,
+    onSearchWalletUsers: (String) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
     permissionGranted: Boolean,
@@ -463,6 +466,14 @@ private fun RecipientPickerScreen(
     onSelectWalletUser: (WalletUser) -> Unit,
     onSelect: (String, String) -> Unit
 ) {
+    var lastRequestedQuery by remember { mutableStateOf(query) }
+    LaunchedEffect(query) {
+        if (query != lastRequestedQuery) {
+            delay(350)
+            lastRequestedQuery = query
+            onSearchWalletUsers(query)
+        }
+    }
     val filteredUsers = remember(walletUsers, query) {
         if (query.isBlank()) walletUsers else walletUsers.filter {
             it.username.contains(query.trim(), ignoreCase = true) || (query.any(Char::isDigit) && it.accountId.contains(query.filter(Char::isDigit)))
