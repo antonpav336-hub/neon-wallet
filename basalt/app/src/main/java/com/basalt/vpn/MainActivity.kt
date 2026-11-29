@@ -223,7 +223,7 @@ class MainActivity : Activity() {
         }
         AlertDialog.Builder(this)
             .setTitle("Диагностика сети")
-            .setMessage("Тип сети: $type\nДоступ к интернету: \${if (internet) "обнаружен" else "не обнаружен"}\nПроверка Android: \${if (validated) "пройдена" else "не пройдена"}\nVPN BASALT: не настроен")
+            .setMessage("Тип сети: " + type + "\nДоступ к интернету: " + (if (internet) "обнаружен" else "не обнаружен") + "\nПроверка Android: " + (if (validated) "пройдена" else "не пройдена") + "\nVPN BASALT: не настроен")
             .setPositiveButton("Готово", null)
             .show()
     }
