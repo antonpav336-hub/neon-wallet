@@ -186,7 +186,7 @@ private fun WalletMain(onSignOut: () -> Unit) {
                 if (incoming) rawAmount else -rawAmount, incoming,
                 otherParty, "Успешно", timestamp,
                 item.optString("kind", "transfer"), "NEON",
-                item.optString("id").take(12)
+                item.optString("id")
             )
         }
         val pending = withContext(Dispatchers.IO) { WalletApi.pendingCasinoDeposits(token) }
