@@ -3,6 +3,7 @@ package com.neonwallet.app
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.UUID
 
 internal object WalletApi {
@@ -44,6 +45,10 @@ internal object WalletApi {
         request("POST", "/v1/auth/login", body = JSONObject().put("email", email).put("password", password))
 
     fun wallet(token: String) = request("GET", "/v1/wallet", token)
+    fun users(token: String, limit: Int = 100, offset: Int = 0, query: String = ""): JSONObject {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        return request("GET", "/v1/users?limit=$limit&offset=$offset&q=$encoded", token)
+    }
     fun transactions(token: String) = request("GET", "/v1/transactions?limit=100", token)
     fun registerDevice(token: String, deviceId: String, publicKey: String) = request(
         "POST", "/v1/wallet/devices/register", token,
