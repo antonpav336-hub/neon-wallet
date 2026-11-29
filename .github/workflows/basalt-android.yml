@@ -1,4 +1,4 @@
-name: Build BASALT Android APK
+name: Build BASALT Android APK # v2
 
 on:
   workflow_dispatch:
