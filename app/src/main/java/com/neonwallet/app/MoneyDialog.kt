@@ -467,8 +467,8 @@ private fun RecipientPickerScreen(
     onSelect: (String, String) -> Unit
 ) {
     var lastRequestedQuery by remember { mutableStateOf(query) }
-    LaunchedEffect(query) {
-        if (query != lastRequestedQuery) {
+    LaunchedEffect(query, walletUsersLoading) {
+        if (query != lastRequestedQuery && !walletUsersLoading) {
             delay(350)
             lastRequestedQuery = query
             onSearchWalletUsers(query)
