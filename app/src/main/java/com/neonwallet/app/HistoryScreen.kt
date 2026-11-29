@@ -33,7 +33,7 @@ internal fun History(txs: List<Tx>, onTransactionClick: (Tx) -> Unit = {}) {
     val days = if (period == "7") 7 else 30
     val cutoff = now - days * 86400000L
     val periodTxs = txs.filter { it.timestamp <= 0L || it.timestamp >= cutoff }
-    val filtered = txs.filter {
+    val filtered = periodTxs.filter {
         (selectedKind == "all" || (selectedKind == "outgoing" && !it.incoming) || it.kind == selectedKind) &&
             (it.title.contains(query, true) || it.recipient.contains(query, true) || it.status.contains(query, true))
     }
